@@ -1,5 +1,14 @@
 import { rollColumns } from "./reels.mjs";
-import { config, start, spin, stop, pick, settle, next } from "./engine.mjs";
+import {
+  config,
+  evaluate,
+  start,
+  spin,
+  stop,
+  pick,
+  settle,
+  next,
+} from "./engine.mjs";
 import { load, save, fresh } from "./storage.mjs";
 import { unlock, fx, animate, burst } from "./feedback.mjs";
 import { translate } from "./locale.mjs";
@@ -23,7 +32,8 @@ const item = (k, v) =>
   '<div class="item">' + t(k) + "<b>" + num(v) + "</b></div>";
 function render(content, c = "panel") {
   document.documentElement.lang = db.p.lang ? "en" : "it";
-  document.body.className = db.p.reduce ? "reduce" : "";
+  document.body.classList.toggle("reduce", !!db.p.reduce);
+  document.body.classList.toggle("left", !!db.p.left);
   root.innerHTML = '<section class="' + c + '">' + content + "</section>";
 }
 function bind(actions) {
@@ -89,11 +99,11 @@ function home() {
 function settings() {
   let actions = {},
     body = "";
-  for (let k of ["music", "sound", "vibe", "reduce", "lang"]) {
+  for (let k of ["music", "sound", "vibe", "reduce", "left", "lang"]) {
     body +=
       '<button class="item" id="' +
       k +
-      '">' +
+      (k === "lang" ? '">' : '" aria-pressed="' + Boolean(db.p[k]) + '">') +
       (k === "lang" ? t("Lingua|Language") : t(k)) +
       "<b>" +
       (k === "lang" ? t("Italiano|English") : db.p[k] ? "ON" : "OFF") +
@@ -102,6 +112,7 @@ function settings() {
       db.p[k] = Number(!db.p[k]);
       save(db);
       settings();
+      $("#" + k).focus({ preventScroll: true });
     };
   }
   panel(
@@ -109,17 +120,11 @@ function settings() {
     body +
       button("rules") +
       button("tutorial", "Tutorial", "small") +
-      button("reset", "reset", "small"),
+      button("reset", "reset", "small") +
+      '<div id="offlineInfo" role="status"></div>',
     {
       ...actions,
-      rules: () =>
-        panel(
-          "rules",
-          ["guide", "points", "combo"]
-            .map((k) => "<p>" + t(k) + "</p>")
-            .join(""),
-          { back: settings },
-        ),
+      rules,
       tutorial: () => {
         db.tutorial = true;
         save(db);
@@ -144,7 +149,31 @@ function settings() {
         ),
     },
   );
+  offlineInfo();
 }
+function rules() {
+  panel(
+    "rules",
+    ["guide", "points", "combo"].map((k) => "<p>" + t(k) + "</p>").join("") +
+      button("example", "Vedi esempio|View example", "small"),
+    {
+      back: settings,
+      example: () =>
+        reviewSquare({ cells: [0, 1, 0, 1, 1, 1, 2, 1, 3] }, rules),
+    },
+  );
+}
+function offlineInfo() {
+  const label = $("#offlineInfo");
+  if (label)
+    label.textContent = t(
+      !document.querySelector('link[rel="manifest"]') ||
+        document.documentElement.dataset.offline === "ready"
+        ? "Offline disponibile|Ready offline"
+        : "Offline non confermato|Offline access unconfirmed",
+    );
+}
+window.addEventListener("offline-ready", offlineInfo);
 function newGame() {
   g = db.g = start(crypto.getRandomValues(new Uint32Array(1))[0], db.s);
   save(db);
@@ -159,13 +188,22 @@ function pause() {
       item("score", g.score) +
       item("record", db.s.record) +
       button("resume", "resume", "cta") +
+      (g.lastSquare
+        ? button("review", "Ultimo quadrato|Last square", "small")
+        : "") +
       button("settings") +
       button("menu"),
   );
-  bind({ resume: game, settings, menu: home });
+  bind({
+    resume: game,
+    settings,
+    menu: home,
+    review: () => reviewSquare(g.lastSquare, pause),
+  });
 }
-function over() {
-  fx("over", 100);
+function over(sound = true) {
+  busy = false;
+  if (sound) fx("over", 100);
   render(
     "<h1>Game Over</h1>" +
       (g.score > g.initial ? "<b>" + t("new") + "</b>" : "") +
@@ -173,10 +211,17 @@ function over() {
       item("record", db.s.record) +
       item("total", g.n) +
       ["wins", "best", "max"].map((k) => item(k, g[k])).join("") +
+      (g.bestSquare
+        ? button("review", "Miglior quadrato|Best square", "small")
+        : "") +
       button("again", "again", "cta") +
       button("menu"),
   );
-  bind({ again: newGame, menu: home });
+  bind({
+    again: newGame,
+    menu: home,
+    review: () => reviewSquare(g.bestSquare, () => over(false)),
+  });
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const pop = [{ scale: ".78" }, { scale: "1.14" }, { scale: "1" }];
@@ -366,38 +411,40 @@ async function select(i) {
   fx("pick", 14);
   all(".row")[i].classList.add("chosen");
   let targets = all(".board .cell").slice(d * 3, d * 3 + 3);
-  let ghosts = all(".col").map((col, j) => {
-    let src = col.children[i].firstChild,
-      from = src.getBoundingClientRect(),
-      to = targets[j].getBoundingClientRect(),
-      ghost = src.cloneNode();
-    Object.assign(ghost.style, {
-      position: "fixed",
-      left: from.x + "px",
-      top: from.y + "px",
-      width: from.width + "px",
-      height: from.height + "px",
-      zIndex: 8,
-    });
-    document.body.append(ghost);
-    animate(
-      ghost,
-      [
-        { transform: "translate(0)" },
-        {
-          transform:
-            "translate(" +
-            (to.x + to.width / 2 - from.x - from.width / 2) +
-            "px," +
-            (to.y + to.height / 2 - from.y - from.height / 2) +
-            "px)",
-        },
-      ],
-      310,
-      j * 29,
-    );
-    return ghost;
-  });
+  let ghosts = db.p.reduce
+    ? []
+    : all(".col").map((col, j) => {
+        let src = col.children[i].firstChild,
+          from = src.getBoundingClientRect(),
+          to = targets[j].getBoundingClientRect(),
+          ghost = src.cloneNode();
+        Object.assign(ghost.style, {
+          position: "fixed",
+          left: from.x + "px",
+          top: from.y + "px",
+          width: from.width + "px",
+          height: from.height + "px",
+          zIndex: 8,
+        });
+        document.body.append(ghost);
+        animate(
+          ghost,
+          [
+            { transform: "translate(0)" },
+            {
+              transform:
+                "translate(" +
+                (to.x + to.width / 2 - from.x - from.width / 2) +
+                "px," +
+                (to.y + to.height / 2 - from.y - from.height / 2) +
+                "px)",
+            },
+          ],
+          310,
+          j * 29,
+        );
+        return ghost;
+      });
   await wait(db.p.reduce ? 65 : 366);
   ghosts.forEach((el) => el.remove());
   fx("land", 12);
@@ -407,9 +454,87 @@ async function select(i) {
     .forEach((el) => animate(el, pop, 230));
   if (g.phase === "full") resolveSquare();
 }
+function drawMatch(ids) {
+  const line = document.createElement("div");
+  if (ids.length === 3) {
+    const [a, , b] = ids,
+      dx = (b % 3) - (a % 3),
+      dy = Math.floor(b / 3) - Math.floor(a / 3);
+    line.className = "line";
+    Object.assign(line.style, {
+      left: (((a % 3) + 0.5) * 100) / 3 + "%",
+      top: ((Math.floor(a / 3) + 0.5) * 100) / 3 + "%",
+      width: (Math.hypot(dx, dy) * 100) / 3 + "%",
+      transform: "rotate(" + Math.atan2(dy, dx) + "rad)",
+    });
+    $(".board .grid").append(line);
+  }
+  return line;
+}
+function matchLabel(ids, r) {
+  if (ids.length > 3)
+    return (
+      t("Gruppo di|Group of") +
+      " " +
+      ids.length +
+      "  +" +
+      (r.base - config.triple * r.matches.length)
+    );
+  const direction =
+    { 1: "Riga|Row", 3: "Colonna|Column" }[ids[1] - ids[0]] ||
+    "Diagonale|Diagonal";
+  return t(direction) + "  +" + config.triple;
+}
+function reviewSquare(snapshot, back) {
+  const r = evaluate(snapshot.cells);
+  const matches = [...r.matches];
+  if (r.group.length) matches.push(r.group);
+  let index = 0;
+  panel(
+    snapshot.n ? t("square") + " " + snapshot.n : "Esempio|Example",
+    '<div class="board"><div class="grid">' +
+      snapshot.cells.map((v) => cell(v)).join("") +
+      "</div></div>" +
+      '<div id="detail" aria-live="polite"></div>' +
+      (matches.length > 1
+        ? '<div class="browse">' +
+          button("prev", "Precedente|Previous", "small") +
+          '<span id="position"></span>' +
+          button("forward", "Successiva|Next", "small") +
+          "</div>"
+        : "") +
+      "<b>" +
+      (r.points
+        ? num(r.base) +
+          " × " +
+          r.mult +
+          " = +" +
+          num(r.points) +
+          (r.perfect ? t(" · +1 vita| · +1 life") : "")
+        : t("loss")) +
+      "</b>",
+    { back, prev: () => show(-1), forward: () => show(1) },
+  );
+  function show(delta) {
+    if (!matches.length) return;
+    index = (index + delta + matches.length) % matches.length;
+    const ids = matches[index];
+    $(".board .line")?.remove();
+    all(".board .cell").forEach((el, i) =>
+      el.classList.toggle("hit", ids.includes(i)),
+    );
+    drawMatch(ids);
+    $("#detail").textContent = matchLabel(ids, r);
+    if ($("#position"))
+      $("#position").textContent = index + 1 + " / " + matches.length;
+  }
+  show(0);
+}
 async function resolveSquare() {
   lock(true);
   settle(g, db.s);
+  g.lastSquare = { n: g.n, cells: g.rows.flat() };
+  if (g.result.points && g.result.points === g.max) g.bestSquare = g.lastSquare;
   save(db);
   let r = g.result,
     board = $(".board"),
@@ -440,28 +565,8 @@ async function resolveSquare() {
     if (r.group.length) matches.push(r.group);
     for (let ids of matches) {
       cells.forEach((c, i) => c.classList.toggle("hit", ids.includes(i)));
-      let line = document.createElement("div");
-      if (ids.length === 3) {
-        let [a, , b] = ids,
-          dx = (b % 3) - (a % 3),
-          dy = Math.floor(b / 3) - Math.floor(a / 3);
-        line.className = "line";
-        Object.assign(line.style, {
-          left: (((a % 3) + 0.5) * 100) / 3 + "%",
-          top: ((Math.floor(a / 3) + 0.5) * 100) / 3 + "%",
-          width: (Math.hypot(dx, dy) * 100) / 3 + "%",
-          transform: "rotate(" + Math.atan2(dy, dx) + "rad)",
-        });
-        $(".board .grid").append(line);
-        hint(t("Tris|Line") + " +" + config.triple);
-      } else
-        hint(
-          t("Gruppo|Group") +
-            " " +
-            ids.length +
-            "  +" +
-            (r.base - config.triple * r.matches.length),
-        );
+      const line = drawMatch(ids);
+      hint(matchLabel(ids, r));
       await wait(r.perfect ? 185 : 465);
       line.remove();
     }
@@ -487,9 +592,11 @@ async function resolveSquare() {
     animate($(".hint"), pop, 360);
     burst(board, r.mult * 4);
     let begin = performance.now();
+    const scoreNode = $("#score");
     function tick(now) {
+      if (!scoreNode.isConnected) return;
       let p = db.p.reduce ? 1 : Math.min(1, Math.max(0, (now - begin) / 470));
-      $("#score").textContent = num(g.score - Math.round(r.points * (1 - p)));
+      scoreNode.textContent = num(g.score - Math.round(r.points * (1 - p)));
       if (p < 1) requestAnimationFrame(tick);
     }
     tick(begin);
@@ -510,5 +617,24 @@ async function resolveSquare() {
     "<small>" + t("record") + "</small>" + num(db.s.record);
   refresh();
 }
+document.addEventListener("keydown", (event) => {
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || busy)
+    return;
+  if (event.key === "Escape") {
+    const action = $("#back") || $("#pause") || (paused && $("#resume"));
+    if (action) action.click();
+  } else if ($(".play")) {
+    if (
+      event.code === "Space" &&
+      g.phase === "ready" &&
+      !event.target.matches("button")
+    ) {
+      event.preventDefault();
+      $(".lever").click();
+    } else if (g.phase === "choose" && /^[123]$/.test(event.key)) {
+      all(".row")[Number(event.key) - 1]?.click();
+    }
+  }
+});
 if (g?.phase === "over") over();
 else home();

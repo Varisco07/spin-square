@@ -8,15 +8,26 @@ export function fresh() {
       music: false,
       sound: true,
       vibe: true,
+      left: false,
       reduce: matchMedia("(prefers-reduced-motion:reduce)").matches,
     },
     tutorial: true,
     g: null,
   };
 }
+let snapshot = null;
 export function load() {
   try {
-    return JSON.parse(localStorage.getItem(key)) || fresh();
+    snapshot = localStorage.getItem(key);
+    const data = JSON.parse(snapshot);
+    if (!data || !data.s || !data.p) return fresh();
+    const defaults = fresh();
+    return {
+      ...defaults,
+      ...data,
+      s: { ...defaults.s, ...data.s },
+      p: { ...defaults.p, ...data.p },
+    };
   } catch {
     return fresh();
   }
@@ -24,7 +35,13 @@ export function load() {
 let warned = false;
 export function save(db) {
   try {
-    localStorage.setItem(key, JSON.stringify(db));
+    if (outdated()) {
+      location.reload();
+      return;
+    }
+    const value = JSON.stringify(db);
+    localStorage.setItem(key, value);
+    snapshot = value;
   } catch {
     if (!warned) {
       warned = true;
@@ -32,3 +49,27 @@ export function save(db) {
     }
   }
 }
+
+// A background tab must not roll back a newer game on its next input.
+function outdated() {
+  try {
+    return localStorage.getItem(key) !== snapshot;
+  } catch {
+    return false;
+  }
+}
+for (const type of ["click", "pointerdown", "keydown"]) {
+  window.addEventListener(
+    type,
+    (event) => {
+      if (!outdated()) return;
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      location.reload();
+    },
+    true,
+  );
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && outdated()) location.reload();
+});

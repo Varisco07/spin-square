@@ -14,6 +14,7 @@ export const labels = {
   sound: "Effetti sonori|Sound effects",
   vibe: "Vibrazioni|Vibration",
   reduce: "Animazioni ridotte|Reduced motion",
+  left: "Leva a sinistra|Left-hand lever",
   play: "Gioca|Play",
   resume: "Continua|Continue",
   menu: "Menu principale|Main menu",

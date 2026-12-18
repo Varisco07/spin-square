@@ -24,3 +24,17 @@ Illustrazioni originali generate con ImageGen, esportate in WebP. Suoni e musica
 ## GitHub Pages
 
 Con GitHub CLI autenticato come Varisco07, esegui `bash publish.sh` dalla radice della repository Git. Lo script pubblica la versione modulare su main dalla cartella radice. Il file autonomo generato con build.mjs rimane disponibile per giocare offline.
+
+## Uso su telefono
+
+Apri [Spin Square](https://varisco07.github.io/spin-square/) online e attendi «Offline disponibile» nelle impostazioni. Su iPhone usa Condividi e Aggiungi alla schermata Home in Safari. Su Android usa Installa app o Aggiungi a schermata Home in Chrome. Apri una prima volta l’app installata con la rete attiva. Le risorse restano disponibili finché il browser conserva la cache del sito. Il salvataggio dipende dal profilo e dallo spazio locale. Su alcuni sistemi l’app installata ha dati separati da quelli del browser.
+
+Le impostazioni permettono di spostare la leva a sinistra. Con la tastiera premi Spazio per girare, 1, 2 o 3 per selezionare la riga dall’alto, Esc per mettere in pausa o tornare indietro. Le regole includono un esempio interattivo che non aggiorna le statistiche.
+
+Dopo il primo quadrato, apri Pausa e Ultimo quadrato per esaminarlo. A fine partita, se hai ottenuto punti, Miglior quadrato mostra il risultato più alto registrato dalla nuova versione durante la partita. A parità di punti viene mostrato il più recente. I salvataggi precedenti conservano punti e progressi, ma non contengono le celle dei quadrati precedenti.
+
+## Aggiornamenti e verifica
+
+Esegui `node build.mjs` dopo ogni modifica ai file dell’app e includi `cache-list.js` nel commit. La versione della cache dipende dal contenuto dei file. Il service worker attende la chiusura delle schede precedenti per attivare l’aggiornamento. Cancella solo le cache di Spin Square nel suo ambito. Il file HTML autonomo non necessita di service worker.
+
+`python offline_test.py` avvia un server locale temporaneo, verifica il primo caricamento online, chiude la scheda e ne apre una senza rete. Copre anche un esempio da 1.200 punti, il riepilogo, i comandi da tastiera, la leva a sinistra e un salvataggio più recente in un’altra scheda. Richiede Playwright e Chromium in /usr/bin/chromium.

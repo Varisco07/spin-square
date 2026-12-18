@@ -50,6 +50,7 @@ const sounds = {
   tap: [550],
 };
 export function fx(name, ms = 0) {
+  if (document.hidden) return;
   if (prefs?.vibe && ms) navigator.vibrate?.(ms);
   if (prefs?.sound)
     sounds[name].forEach((hz, i) =>
