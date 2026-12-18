@@ -49,11 +49,7 @@ function home() {
   }
   let resume = !!g;
   render(
-    '<div class="mark" aria-hidden="true">' +
-      [2, 4, 0, 1, 1, 1, 3, 5, 2]
-        .map((i) => "<div>" + img(i) + "</div>")
-        .join("") +
-      '</div><h1 class="wordmark">Spin <span>Square</span></h1>' +
+    img("logo", "logo") +
       '<div class="badge">' +
       img(6) +
       "<div><small>" +
@@ -64,8 +60,8 @@ function home() {
       (resume ? button("resume", "resume", "cta") : "") +
       button("play", "play", resume ? "cta blue" : "cta") +
       "<nav>" +
-      button("stats", "stats", "link") +
-      button("settings", "settings", "link") +
+      icon("stats", 8) +
+      icon("settings", 7) +
       "</nav>",
     "home",
   );

@@ -13,7 +13,7 @@ let code = ["engine", "storage", "feedback", "locale", "reels", "app"]
   .join("\n");
 let assets = Object.fromEntries(
   readdirSync("a")
-    .filter((x) => x.endsWith(".woff2") || /^(?:[0-6]|12|13|14|17)\.webp$/.test(x))
+    .filter((x) => x !== "LICENSE")
     .map((x) => [
       "a/" + x,
       "data:" +
