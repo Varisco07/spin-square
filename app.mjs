@@ -184,10 +184,10 @@ const range = (n) => Array.from({ length: n }, (_, i) => i);
 const symbols = [
   "Cuore|Heart",
   "Stella|Star",
+  "Sfera|Sphere",
+  "Triangolo|Triangle",
+  "Quadrato|Square",
   "Diamante|Diamond",
-  "Anello|Ring",
-  "Caramella|Candy",
-  "Sfera|Ball",
 ];
 const cell = (v, c = "") =>
   '<div class="cell ' +
@@ -207,7 +207,9 @@ function hint(k) {
 }
 function hearts() {
   if (g.lives > config.lives) return img(0) + " × " + g.lives;
-  return range(config.lives).map(i => img(0, i >= g.lives ? "dead" : "")).join("");
+  return range(config.lives)
+    .map((i) => img(0, i >= g.lives ? "dead" : ""))
+    .join("");
 }
 function game() {
   paused = false;
@@ -229,7 +231,7 @@ function game() {
       t("square") +
       " " +
       g.n +
-      '</div><div class="board"><div class="grid"></div></div><div class="hint" aria-live="polite"></div><div class="machine"><label>SPIN</label><div class="grid"></div><button class="lever" aria-label="' +
+      '</div><div class="board"><div class="grid"></div></div><div class="hint" aria-live="polite"></div><div class="machine"><div class="grid"></div><button class="lever" aria-label="' +
       t("pull") +
       '">' +
       img(13) +
@@ -478,7 +480,7 @@ async function resolveSquare() {
       cells.forEach((el, i) =>
         animate(el, [{ rotate: "0deg" }, { rotate: "360deg" }], 570, i * 50),
       );
-      burst(board, 42);
+      burst(board, 42, [asset(2), asset(3), asset(4), asset(5)]);
       await wait(1150);
     }
     hint(num(r.base) + " × " + r.mult + "   =   +" + num(r.points));

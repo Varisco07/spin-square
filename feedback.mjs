@@ -65,15 +65,16 @@ export function animate(el, frames, duration, delay = 0) {
   if (!prefs?.reduce)
     el.animate(frames, { duration, delay, easing: "ease-in-out" });
 }
-export function burst(el, n) {
+export function burst(el, n, crystals = []) {
   if (prefs?.reduce) return;
   for (let i = 0; i < n; i++) {
     let star = new Image();
-    star.src = "a/17.webp";
+    star.src =
+      crystals.length && i % 3 ? crystals[i % crystals.length] : "a/17.webp";
     star.className = "spark";
     el.append(star);
     let angle = i * 2.4,
-      r = 17 + (i % 8) * 3;
+      r = crystals.length ? 28 + (i % 9) * 4 : 17 + (i % 8) * 3;
     star.animate(
       [
         { transform: "scale(.1)" },

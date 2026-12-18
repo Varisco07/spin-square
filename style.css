@@ -12,7 +12,7 @@ body {
   margin: 0;
   height: 100dvh;
   overflow: hidden;
-  background: #5cdcff url(a/bg.webp) center 46% / cover;
+  background: #0c0c51 url(a/bg.webp) center 46% / cover;
   color: white;
   text-align: center;
   font:
@@ -79,12 +79,12 @@ header,
 .hint,
 .tag,
 .small {
-  background: linear-gradient(#7033bd, #3a146e);
-  border: 0.6cqw solid #fff4bc;
+  background: linear-gradient(#25368def, #100c49f5);
+  border: 0.6cqw solid #819fff;
   border-radius: 6cqw;
   box-shadow:
-    0 0.9cqw #521574,
-    0 1.6cqw 3cqw #49216f55;
+    0 0.9cqw #0b0944,
+    0 1.6cqw 3cqw #157bff66;
   text-shadow: 0 0.45cqw #351168;
 }
 .badge {
@@ -94,14 +94,14 @@ header,
   font-size: 8cqw;
   line-height: 1;
   padding: 2cqw 7cqw 2cqw 4cqw;
-  border-color: #ffc442;
+  border-color: #51eaff;
 }
 .badge img {
   width: 13cqw;
 }
 small {
   display: block;
-  color: #ffec85;
+  color: #7efaff;
   font-size: 3.6cqw;
   letter-spacing: 0.24cqw;
 }
@@ -143,7 +143,7 @@ nav img {
   font-size: 4.7cqw;
   max-height: 96cqh;
   overflow: auto;
-  border-color: #ffcf53;
+  border-color: #65dcff;
 }
 h1,
 p {
@@ -151,7 +151,7 @@ p {
 }
 h1 {
   font-size: 8cqw;
-  color: #ffea83;
+  color: #91faff;
 }
 p {
   line-height: 1.38;
@@ -168,7 +168,7 @@ p {
 }
 b {
   font-weight: normal;
-  color: #ffea83;
+  color: #91faff;
 }
 .small {
   padding: 1.6cqw 4cqw;
@@ -237,9 +237,9 @@ header button img {
   border: 1px solid #a87de866;
 }
 .target {
-  outline: 0.5cqw dashed #fff2aa;
+  outline: 0.5cqw dashed #68faff;
   outline-offset: -0.7cqw;
-  background: #d893ff47;
+  background: #217bff57;
 }
 .cell img {
   position: absolute;
@@ -254,10 +254,10 @@ header button img {
   margin-right: 13cqw;
 }
 .machine .grid {
-  inset: 23% 10% 22%;
+  inset: 25% 15% 23%;
   overflow: hidden;
   border-radius: 3cqw;
-  background: #431460;
+  background: #080932;
   grid-template-rows: 100%;
 }
 .machine .cell {
@@ -277,12 +277,12 @@ header button img {
 }
 .row:hover,
 .chosen {
-  background: #ffde471f;
-  box-shadow: inset 0 0 0 0.85cqw #ffb620;
+  background: #59feff33;
+  box-shadow: inset 0 0 0 0.85cqw #94ffff;
 }
 .lever {
   position: absolute;
-  left: 97%;
+  left: 93%;
   top: 14%;
   width: 25%;
   height: 76%;
@@ -298,20 +298,12 @@ header button img {
 .lever .stick {
   width: 66%;
   left: 17%;
-  bottom: 24%;
+  bottom: 23%;
   transform-origin: 50% 84%;
 }
 .live .stick {
-  filter: drop-shadow(0 0 1.4cqw yellow);
+  filter: drop-shadow(0 0 1.4cqw #fa43fe);
   animation: pulse 1.2s ease-in-out infinite alternate;
-}
-.machine label {
-  position: absolute;
-  top: 11.2%;
-  width: 100%;
-  left: 0;
-  font-size: 4.2cqw;
-  text-shadow: 0 0.4cqw #761048;
 }
 .spark {
   position: absolute;
@@ -322,16 +314,16 @@ header button img {
   z-index: 5;
 }
 .hit {
-  outline: 0.8cqw solid #ffeb75;
+  outline: 0.8cqw solid #98ffff;
   outline-offset: -1cqw;
-  box-shadow: inset 0 0 4cqw #ffbb00;
+  box-shadow: inset 0 0 4cqw #10bfff;
 }
 .line {
   position: absolute;
   height: 1cqw;
   border-radius: 2cqw;
   background: white;
-  box-shadow: 0 0 1cqw 1cqw gold;
+  box-shadow: 0 0 1cqw 1cqw cyan;
   transform-origin: left center;
   pointer-events: none;
 }
@@ -366,12 +358,12 @@ header button img {
     background-size: 100% 135%;
   }
   .home {
-    width: 120%;
+    width: 105%;
     gap: 4cqw;
   }
 }
 .tutorial span {
-  background: #421479;
+  background: #131b64;
   border-radius: 4cqw;
   padding: 1.6cqw 2.8cqw;
 }
@@ -390,7 +382,7 @@ header button img {
 @media (min-aspect-ratio: 4/5) {
   body {
     background-size: cover;
-    background-position: center 42%;
+    background-position: center 74%;
   }
 }
 .tutorial .example {
@@ -410,5 +402,54 @@ header button img {
   }
   .machine {
     height: 72cqw;
+  }
+}
+.cta:not(.blue) {
+  color: #07195e;
+  text-shadow: 0 0.4cqw #79ffff;
+  filter: drop-shadow(0 0 3cqw #12eee961);
+}
+.cta {
+  padding-bottom: 0.6cqw;
+}
+.tag {
+  border: 0;
+  box-shadow: none;
+  background: none;
+  letter-spacing: 0.15cqw;
+}
+.hint {
+  width: 82%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #202886df 17%,
+    #282594ed 83%,
+    transparent
+  );
+  border: none;
+  box-shadow: none;
+}
+.board {
+  filter: drop-shadow(0 0 2cqw #8715f78c);
+}
+.machine {
+  filter: drop-shadow(0 0 1.8cqw #007aff6e);
+}
+.line {
+  animation: beam 0.22s ease-out both;
+}
+@keyframes beam {
+  from {
+    clip-path: inset(-50% 100% -50% -50%);
+  }
+  to {
+    clip-path: inset(-500%);
+  }
+}
+@media (min-aspect-ratio: 4/5) {
+  body {
+    background-size: 100% 160%;
+    background-position: center 83%;
   }
 }
