@@ -1,0 +1,44 @@
+export const labels = {
+  record: "Record|Best",
+  games: "Partite giocate|Games played",
+  total: "Quadrati completati|Squares completed",
+  max: "Punti in un quadrato|Best square score",
+  long: "Partita più lunga (quadrati)|Longest run (squares)",
+  triples: "Tris|Lines",
+  groups: "Gruppi da 5 o più|Groups of 5+",
+  perfect: "Quadrati perfetti|Perfect squares",
+  score: "Punti|Score",
+  wins: "Quadrati a punti|Scoring squares",
+  best: "Combinazioni in un quadrato|Most matches in a square",
+  music: "Musica|Music",
+  sound: "Effetti sonori|Sound effects",
+  vibe: "Vibrazioni|Vibration",
+  reduce: "Animazioni ridotte|Reduced motion",
+  play: "Gioca|Play",
+  resume: "Continua|Continue",
+  menu: "Menu principale|Main menu",
+  pause: "Pausa|Pause",
+  settings: "Impostazioni|Settings",
+  stats: "Statistiche|Statistics",
+  rules: "Regole|Rules",
+  again: "Rigioca|Play again",
+  skip: "Salta|Skip",
+  back: "Indietro|Back",
+  reset: "Cancella dati|Erase data",
+  new: "Nuovo record!|New best!",
+  wait: "Attendi lo stop|Wait for the reels",
+  pull: "Aziona la leva|Pull the lever",
+  choose: "Scegli una riga|Choose a row",
+  square: "Quadrato|Square",
+  loss: "Nessuna combinazione · −1 vita|No match · −1 life",
+  guide:
+    "Aziona la leva e scegli una riga intera. Riempi prima il centro, poi la parte alta e infine quella bassa.|Pull the lever and choose a whole row. Fill the middle, top, then bottom.",
+  points:
+    "Ogni tris in riga, colonna o diagonale vale 100 punti. Cinque uguali ovunque valgono 200, più 50 per ogni altro simbolo uguale.|Each horizontal, vertical or diagonal line of three scores 100. Five identical symbols anywhere score 200, plus 50 per extra symbol.",
+  combo:
+    "Somma anche le combinazioni sovrapposte e moltiplica per il loro numero, fino a ×4. Nove uguali valgono 4.800 punti e una vita extra. Senza combinazioni perdi una vita.|Add all matches, including overlaps, and multiply by the match count, up to ×4. Nine identical symbols score 4,800 and give you an extra life. No match costs one life.",
+};
+export const translate = (key, lang) => {
+  let [a, b] = (labels[key] || key).split("|");
+  return lang && b ? b : a;
+};

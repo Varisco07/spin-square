@@ -1,0 +1,18 @@
+{
+  smart: false,
+  meanSquares: 5.0779,
+  meanScore: 845.32,
+  p50: 600,
+  p90: 2200,
+  freq: [ 30001, 12979, 5058, 2211, 530 ],
+  perfect: 1
+}
+{
+  smart: true,
+  meanSquares: 13.3958,
+  meanScore: 6188.4,
+  p50: 5850,
+  p90: 10100,
+  freq: [ 30018, 51639, 25403, 20321, 6577 ],
+  perfect: 18
+}

@@ -1,0 +1,512 @@
+import { rollColumns } from "./reels.mjs";
+import { config, start, spin, stop, pick, settle, next } from "./engine.mjs";
+import { load, save, fresh } from "./storage.mjs";
+import { unlock, fx, animate, burst } from "./feedback.mjs";
+import { translate } from "./locale.mjs";
+const $ = (q) => document.querySelector(q),
+  all = (q) => [...document.querySelectorAll(q)],
+  root = $("main");
+let db = load(),
+  g = db.g,
+  paused = false,
+  busy = false;
+const t = (k) => translate(k, db.p.lang),
+  num = (n) => n.toLocaleString(db.p.lang ? "en-US" : "it-IT");
+const asset = (i) => "a/" + i + ".webp";
+const img = (i, c = "") =>
+  '<img alt="" class="' + c + '" src="' + asset(i) + '">';
+const button = (id, key = id, c = "cta blue") =>
+  '<button id="' + id + '" class="' + c + '">' + t(key) + "</button>";
+const icon = (id, i) =>
+  '<button aria-label="' + t(id) + '" id="' + id + '">' + img(i) + "</button>";
+const item = (k, v) =>
+  '<div class="item">' + t(k) + "<b>" + num(v) + "</b></div>";
+function render(content, c = "panel") {
+  document.documentElement.lang = db.p.lang ? "en" : "it";
+  document.body.className = db.p.reduce ? "reduce" : "";
+  root.innerHTML = '<section class="' + c + '">' + content + "</section>";
+}
+function bind(actions) {
+  for (let [id, fn] of Object.entries(actions)) {
+    let el = $("#" + id);
+    if (el)
+      el.onclick = () => {
+        unlock(db.p);
+        fx("tap");
+        fn();
+      };
+  }
+}
+function panel(title, body, actions) {
+  render("<h1>" + t(title) + "</h1>" + body + button("back"));
+  bind({ back: paused ? pause : home, ...actions });
+}
+function home() {
+  paused = false;
+  if (g?.phase === "over") {
+    g = db.g = null;
+    save(db);
+  }
+  let resume = !!g;
+  render(
+    img("logo", "logo") +
+      '<div class="badge">' +
+      img(6) +
+      "<div><small>" +
+      t("record").toUpperCase() +
+      "</small>" +
+      num(db.s.record) +
+      "</div></div>" +
+      (resume ? button("resume", "resume", "cta") : "") +
+      button("play", "play", resume ? "cta blue" : "cta") +
+      "<nav>" +
+      icon("stats", 8) +
+      icon("settings", 7) +
+      "</nav>",
+    "home",
+  );
+  bind({
+    resume: game,
+    play: () =>
+      resume
+        ? panel(
+            "Nuova partita?|New game?",
+            t("Sostituire la partita salvata?|Replace the saved game?") +
+              button("yes", "play", "cta"),
+            { yes: newGame },
+          )
+        : newGame(),
+    settings,
+    stats: () =>
+      panel(
+        "stats",
+        Object.keys(db.s)
+          .map((k) => item(k, db.s[k]))
+          .join(""),
+      ),
+  });
+}
+function settings() {
+  let actions = {},
+    body = "";
+  for (let k of ["music", "sound", "vibe", "reduce", "lang"]) {
+    body +=
+      '<button class="item" id="' +
+      k +
+      '">' +
+      (k === "lang" ? t("Lingua|Language") : t(k)) +
+      "<b>" +
+      (k === "lang" ? t("Italiano|English") : db.p[k] ? "ON" : "OFF") +
+      "</b></button>";
+    actions[k] = () => {
+      db.p[k] = Number(!db.p[k]);
+      save(db);
+      settings();
+    };
+  }
+  panel(
+    "settings",
+    body +
+      button("rules") +
+      button("tutorial", "Tutorial", "small") +
+      button("reset", "reset", "small"),
+    {
+      ...actions,
+      rules: () =>
+        panel(
+          "rules",
+          ["guide", "points", "combo"]
+            .map((k) => "<p>" + t(k) + "</p>")
+            .join(""),
+          { back: settings },
+        ),
+      tutorial: () => {
+        db.tutorial = true;
+        save(db);
+        g ? game() : newGame();
+      },
+      reset: () =>
+        panel(
+          "reset",
+          t(
+            "Eliminare per sempre partite, record e preferenze?|Permanently erase games, records and preferences?",
+          ) + button("yes", "reset"),
+          {
+            back: settings,
+            yes: () => {
+              db = fresh();
+              unlock(db.p);
+              g = null;
+              save(db);
+              home();
+            },
+          },
+        ),
+    },
+  );
+}
+function newGame() {
+  g = db.g = start(crypto.getRandomValues(new Uint32Array(1))[0], db.s);
+  save(db);
+  game();
+}
+function pause() {
+  paused = true;
+  render(
+    "<h1>" +
+      t("pause") +
+      "</h1>" +
+      item("score", g.score) +
+      item("record", db.s.record) +
+      button("resume", "resume", "cta") +
+      button("settings") +
+      button("menu"),
+  );
+  bind({ resume: game, settings, menu: home });
+}
+function over() {
+  fx("over", 100);
+  render(
+    "<h1>Game Over</h1>" +
+      (g.score > g.initial ? "<b>" + t("new") + "</b>" : "") +
+      item("score", g.score) +
+      item("record", db.s.record) +
+      item("total", g.n) +
+      ["wins", "best", "max"].map((k) => item(k, g[k])).join("") +
+      button("again", "again", "cta") +
+      button("menu"),
+  );
+  bind({ again: newGame, menu: home });
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const pop = [{ scale: ".78" }, { scale: "1.14" }, { scale: "1" }];
+const range = (n) => Array.from({ length: n }, (_, i) => i);
+const symbols = [
+  "Cuore|Heart",
+  "Stella|Star",
+  "Diamante|Diamond",
+  "Anello|Ring",
+  "Caramella|Candy",
+  "Sfera|Ball",
+];
+const cell = (v, c = "") =>
+  '<div class="cell ' +
+  c +
+  '">' +
+  (v == null ? "" : img(v).replace('alt=""', 'alt="' + t(symbols[v]) + '"')) +
+  "</div>";
+const count = () => g.rows.filter(Boolean).length;
+const dest = () => config.order[count()];
+function lock(value) {
+  busy = value;
+  $("#pause").disabled = value;
+  if ($("#skip")) $("#skip").disabled = value;
+}
+function hint(k) {
+  $(".hint").textContent = t(k);
+}
+function hearts() {
+  if (g.lives > config.lives) return img(0) + " × " + g.lives;
+  return range(config.lives).map(i => img(0, i >= g.lives ? "dead" : "")).join("");
+}
+function game() {
+  paused = false;
+  if (g.phase === "over") return over();
+  render(
+    "<header><div><small>" +
+      t("score") +
+      '</small><span id="score">' +
+      num(g.phase === "result" ? g.score - g.result.points : g.score) +
+      '</span></div><div id="record"><small>' +
+      t("record") +
+      "</small>" +
+      num(db.s.record) +
+      '</div><div id="lives">' +
+      hearts() +
+      "</div>" +
+      icon("pause", 14) +
+      '</header><div class="tag">' +
+      t("square") +
+      " " +
+      g.n +
+      '</div><div class="board"><div class="grid"></div></div><div class="hint" aria-live="polite"></div><div class="machine"><label>SPIN</label><div class="grid"></div><button class="lever" aria-label="' +
+      t("pull") +
+      '">' +
+      img(13) +
+      img(12, "stick") +
+      "</button></div>" +
+      (db.tutorial
+        ? '<div class="tutorial"><span></span>' +
+          button("skip", "skip", "small") +
+          "</div>"
+        : ""),
+    "play",
+  );
+  bind({
+    pause,
+    skip: () => {
+      db.tutorial = false;
+      save(db);
+      $(".tutorial").remove();
+    },
+  });
+  let lever = $(".lever"),
+    y;
+  lever.onpointerdown = (e) => {
+    if (busy || !e.isPrimary || g.phase !== "ready") return;
+    unlock(db.p);
+    y = e.clientY;
+    lever.setPointerCapture(e.pointerId);
+  };
+  lever.onpointermove = (e) => {
+    if (y != null && e.isPrimary && e.clientY - y > 22) {
+      y = null;
+      roll();
+    }
+  };
+  lever.onpointerup = (e) => {
+    if (e.isPrimary && y != null) {
+      y = null;
+      roll();
+    }
+  };
+  lever.onpointercancel = () => (y = null);
+  lever.onclick = (e) => {
+    if (!e.detail) {
+      unlock(db.p);
+      roll();
+    }
+  };
+  refresh();
+  if (g.phase === "full" || g.phase === "result") resolveSquare();
+}
+function refresh() {
+  if (g.phase === "rolling") {
+    stop(g);
+    save(db);
+  }
+  lock(false);
+  let ready = g.phase === "ready";
+  $(".lever").classList.toggle("live", ready);
+  $(".lever").disabled = !ready;
+  $(".board .grid").innerHTML = range(9)
+    .map((i) =>
+      cell(
+        g.rows[Math.floor(i / 3)]?.[i % 3],
+        Math.floor(i / 3) === dest() ? "target" : "",
+      ),
+    )
+    .join("");
+  let matrix = g.reels || [1, 2, 0, 3, 0, 1, 2, 1, 3];
+  $(".machine .grid").innerHTML = range(3)
+    .map(
+      (i) =>
+        '<div class="col">' +
+        range(3)
+          .map((j) => cell(matrix[3 * j + i]))
+          .join("") +
+        "</div>",
+    )
+    .join("");
+  hint(ready ? "pull" : "choose");
+  if ($(".tutorial"))
+    $(".tutorial span").innerHTML =
+      (!count()
+        ? '<span class="example">' + img(1).repeat(3) + "</span> "
+        : "") +
+      t(
+        [
+          "3 in linea o 5 uguali|3 in line or 5 alike",
+          "Completa il quadrato|Fill the square",
+          "Senza combinazioni perdi una vita|No match costs a life",
+        ][Math.min(2, count())],
+      );
+  if (!ready && g.phase === "choose")
+    range(3).forEach((i) => {
+      let b = document.createElement("button");
+      b.className = "row";
+      b.style.top = (i * 100) / 3 + "%";
+      b.ariaLabel =
+        t("Riga|Row") +
+        " " +
+        (i + 1) +
+        " " +
+        matrix
+          .slice(i * 3, i * 3 + 3)
+          .map((x) => t(symbols[x]))
+          .join(", ");
+      b.onclick = () => select(i);
+      $(".machine .grid").append(b);
+    });
+}
+async function roll() {
+  if (busy || !spin(g)) return;
+  lock(true);
+  save(db);
+  hint("wait");
+  fx("pull", 24);
+  $(".lever").classList.remove("live");
+  animate(
+    $(".stick"),
+    [0, -116, 15, -5, 0].map((a) => ({ transform: "rotateX(" + a + "deg)" })),
+    560,
+  );
+  await wait(db.p.reduce ? 40 : 135);
+  fx("roll");
+  await rollColumns(all(".col"), g.reels, db.p.reduce, cell);
+  refresh();
+}
+async function select(i) {
+  let d = dest();
+  if (busy || !pick(g, i)) return;
+  lock(true);
+  save(db);
+  fx("pick", 14);
+  all(".row")[i].classList.add("chosen");
+  let targets = all(".board .cell").slice(d * 3, d * 3 + 3);
+  let ghosts = all(".col").map((col, j) => {
+    let src = col.children[i].firstChild,
+      from = src.getBoundingClientRect(),
+      to = targets[j].getBoundingClientRect(),
+      ghost = src.cloneNode();
+    Object.assign(ghost.style, {
+      position: "fixed",
+      left: from.x + "px",
+      top: from.y + "px",
+      width: from.width + "px",
+      height: from.height + "px",
+      zIndex: 8,
+    });
+    document.body.append(ghost);
+    animate(
+      ghost,
+      [
+        { transform: "translate(0)" },
+        {
+          transform:
+            "translate(" +
+            (to.x + to.width / 2 - from.x - from.width / 2) +
+            "px," +
+            (to.y + to.height / 2 - from.y - from.height / 2) +
+            "px)",
+        },
+      ],
+      310,
+      j * 29,
+    );
+    return ghost;
+  });
+  await wait(db.p.reduce ? 65 : 366);
+  ghosts.forEach((el) => el.remove());
+  fx("land", 12);
+  refresh();
+  all(".board .cell")
+    .slice(d * 3, d * 3 + 3)
+    .forEach((el) => animate(el, pop, 230));
+  if (g.phase === "full") resolveSquare();
+}
+async function resolveSquare() {
+  lock(true);
+  settle(g, db.s);
+  save(db);
+  let r = g.result,
+    board = $(".board"),
+    cells = all(".board .cell");
+  $("#record small").nextSibling.textContent = num(db.s.record);
+  if (!r.points) {
+    hint("loss");
+    fx("loss", 75);
+    $("#lives").innerHTML = hearts();
+    let heart = all("#lives img")[g.lives] || $("#lives");
+    animate(
+      heart,
+      [
+        { opacity: 1, filter: "none", scale: "1.3" },
+        { opacity: 0.37, scale: "1" },
+      ],
+      540,
+    );
+    animate(
+      board,
+      [0, -2, 2, -1, 1, 0].map((x) => ({ translate: x + "cqw" })),
+      360,
+    );
+    await wait(1050);
+  } else {
+    fx("win", 30);
+    let matches = [...r.matches];
+    if (r.group.length) matches.push(r.group);
+    for (let ids of matches) {
+      cells.forEach((c, i) => c.classList.toggle("hit", ids.includes(i)));
+      let line = document.createElement("div");
+      if (ids.length === 3) {
+        let [a, , b] = ids,
+          dx = (b % 3) - (a % 3),
+          dy = Math.floor(b / 3) - Math.floor(a / 3);
+        line.className = "line";
+        Object.assign(line.style, {
+          left: (((a % 3) + 0.5) * 100) / 3 + "%",
+          top: ((Math.floor(a / 3) + 0.5) * 100) / 3 + "%",
+          width: (Math.hypot(dx, dy) * 100) / 3 + "%",
+          transform: "rotate(" + Math.atan2(dy, dx) + "rad)",
+        });
+        $(".board .grid").append(line);
+        hint(t("Tris|Line") + " +" + config.triple);
+      } else
+        hint(
+          t("Gruppo|Group") +
+            " " +
+            ids.length +
+            "  +" +
+            (r.base - config.triple * r.matches.length),
+        );
+      await wait(r.perfect ? 185 : 465);
+      line.remove();
+    }
+    cells.forEach((el, i) =>
+      el.classList.toggle(
+        "hit",
+        matches.some((ids) => ids.includes(i)),
+      ),
+    );
+    if (r.mult > 1) fx("multi");
+    if (r.perfect) {
+      $("#lives").innerHTML = hearts();
+      animate($("#lives"), pop, 560);
+      hint("PERFECT SQUARE · " + t("+1 vita|+1 life"));
+      fx("perfect", 90);
+      cells.forEach((el, i) =>
+        animate(el, [{ rotate: "0deg" }, { rotate: "360deg" }], 570, i * 50),
+      );
+      burst(board, 42);
+      await wait(1150);
+    }
+    hint(num(r.base) + " × " + r.mult + "   =   +" + num(r.points));
+    animate($(".hint"), pop, 360);
+    burst(board, r.mult * 4);
+    let begin = performance.now();
+    function tick(now) {
+      let p = db.p.reduce ? 1 : Math.min(1, Math.max(0, (now - begin) / 470));
+      $("#score").textContent = num(g.score - Math.round(r.points * (1 - p)));
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    tick(begin);
+    if (r.record) {
+      $("#record").innerHTML = "<small>" + t("new") + "</small>" + num(g.score);
+      animate($("#record"), pop, 580);
+      fx("record");
+    }
+    await wait(1070);
+  }
+  next(g);
+  db.tutorial = false;
+  save(db);
+  if (g.phase === "over") return over();
+  if ($(".tutorial")) $(".tutorial").remove();
+  $(".tag").textContent = t("square") + " " + g.n;
+  $("#record").innerHTML =
+    "<small>" + t("record") + "</small>" + num(db.s.record);
+  refresh();
+}
+if (g?.phase === "over") over();
+else home();
