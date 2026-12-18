@@ -755,3 +755,28 @@ header>div:first-child {font-size:.96em}
 @media (min-aspect-ratio:6/5) and (max-height:550px) {
   .play {--strip:0 0 0 2px var(--pink),0 0 12px #fb089aaa}
 }
+
+/* Use the same column for both boards, reserving the outer rail for the lever. */
+@media not all and (min-aspect-ratio: 6/5) and (max-height: 550px) {
+  .play {
+    --board-width: 81cqw;
+    --rail: 15cqw;
+  }
+  .play .board {
+    width: var(--board-width);
+    margin-right: var(--rail);
+  }
+  .left .play .board {
+    margin-right: 0;
+    margin-left: var(--rail);
+  }
+  .machine {
+    width: calc(var(--board-width) + var(--rail));
+  }
+  .machine .grid {
+    inset: 0 var(--rail) 0 0;
+  }
+  .left .machine .grid {
+    inset: 0 0 0 var(--rail);
+  }
+}
