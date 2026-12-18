@@ -503,3 +503,61 @@ header button img {
     box-shadow: inset 0 0 0 0.85cqw #94ffff;
   }
 }
+.home {
+  gap: 4cqw;
+  bottom: 2cqw;
+}
+.home:has(#resume) {
+  gap: 3cqw;
+}
+.home:has(#resume) .logo {
+  width: 84%;
+}
+.dailyLink {
+  font-size: 5cqw;
+  min-height: 12cqw;
+  border-color: #76efff;
+  padding-inline: 7cqw;
+}
+.dailyRules {
+  text-align: center;
+  font-size: 4.4cqw;
+}
+details {
+  width: 100%;
+  font-size: 4.2cqw;
+}
+summary {
+  cursor: pointer;
+  padding: 2cqw;
+}
+#preview {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 3cqw;
+  width: 100%;
+}
+#preview img {
+  width: 100%;
+  border-radius: 3cqw;
+  pointer-events: auto;
+}
+#preview a {
+  color: white;
+  text-decoration: none;
+  display: grid;
+  place-items: center;
+}
+.panel:has(#share) {
+  gap: 2cqw;
+}
+.panel:has(#share) .item {
+  min-height: 9cqw;
+}
+@media (max-height: 650px) {
+  .home:has(#resume) {
+    gap: 2.6cqw;
+  }
+}

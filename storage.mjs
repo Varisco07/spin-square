@@ -1,3 +1,4 @@
+import { dailyState } from "./daily.mjs";
 import { stats } from "./engine.mjs";
 const key = "spin-square-v1";
 export function fresh() {
@@ -12,6 +13,7 @@ export function fresh() {
       reduce: matchMedia("(prefers-reduced-motion:reduce)").matches,
     },
     tutorial: true,
+    daily: dailyState(),
     g: null,
   };
 }

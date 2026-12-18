@@ -38,3 +38,17 @@ Dopo il primo quadrato, apri Pausa e Ultimo quadrato per esaminarlo. A fine part
 Esegui `node build.mjs` dopo ogni modifica ai file dell’app e includi `cache-list.js` nel commit. La versione della cache dipende dal contenuto dei file. Il service worker attende la chiusura delle schede precedenti per attivare l’aggiornamento. Cancella solo le cache di Spin Square nel suo ambito. Il file HTML autonomo non necessita di service worker.
 
 `python offline_test.py` avvia un server locale temporaneo, verifica il primo caricamento online, chiude la scheda e ne apre una senza rete. Copre anche un esempio da 1.200 punti, il riepilogo, i comandi da tastiera, la leva a sinistra e un salvataggio più recente in un’altra scheda. Richiede Playwright e Chromium in /usr/bin/chromium.
+
+## Sfida del giorno
+
+Nel menu scegli **Sfida del giorno**. Il seed è una funzione della data UTC del dispositivo. Per ogni giro la matrice è identica tra giocatori della stessa versione, indipendentemente dalle scelte. La sfida finisce al quinto quadrato o quando le vite scendono a zero. La regola della vita extra resta attiva. Le probabilità sono quelle della classica. È disponibile un tentativo per data e profilo locale. I risultati restano sul dispositivo e non sono una classifica verificata.
+
+Le due modalità hanno stati del generatore, salvataggi e record indipendenti. Dal menu della sfida è possibile riprendere la giornata precedente oppure sostituirla dopo conferma. Sono conservati i sette risultati giornalieri più recenti. Le statistiche nel menu principale si riferiscono alla modalità classica.
+
+A fine partita premi **Condividi** per generare sul dispositivo una scheda PNG 1080 × 1350. Nella sfida, ogni casella contiene i punti del rispettivo quadrato. Uno zero rappresenta un quadrato senza combinazioni, un trattino indica un quadrato non giocato. La scheda non rivela i simboli. È possibile scaricarla o usare il pannello di condivisione sui browser compatibili.
+
+Usa `node daily_test.mjs` per controllare determinismo, storico e limiti. `python daily_browser.py` verifica il passaggio tra classica e sfida offline, il ripristino e l’esportazione di una scheda usando un risultato di test.
+
+### Riferimenti di prodotto
+
+Le schede App Store di [Woodoku](https://apps.apple.com/us/app/woodoku-wood-block-puzzles/id1496354836) e [Block Blast](https://apps.apple.com/us/app/block-blast/id1617391485) descrivono sfide quotidiane accanto alla corsa al punteggio. [NYT Games](https://apps.apple.com/us/app/nyt-games-wordle-crossword/id307569751) consente di confrontare i risultati giornalieri. In Spin Square, la stessa sequenza rende confrontabili le decisioni e la scheda consente di confrontare i risultati senza account.

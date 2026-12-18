@@ -1,4 +1,12 @@
 export const labels = {
+  daily: "Sfida del giorno|Daily challenge",
+  dailyRecord: "Record sfide|Daily best",
+  share: "Condividi|Share",
+  download: "Salva immagine|Save image",
+  done: "Sfida conclusa|Challenge over",
+  complete: "Sfida completata!|Challenge complete!",
+  dailyRules:
+    "Stessi rulli per tutti. Un tentativo al giorno, tre vite e cinque quadrati. Il record della sfida è separato. Nuova sfida alle 00:00 UTC.|Same reels for everyone. One attempt per day, three lives and five squares. Daily scores have a separate record. Resets at 00:00 UTC.",
   record: "Record|Best",
   games: "Partite giocate|Games played",
   total: "Quadrati completati|Squares completed",

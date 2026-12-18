@@ -1,3 +1,5 @@
+import { today, openDaily, finishDaily } from "./daily.mjs";
+import { makeCard } from "./card.mjs";
 import { rollColumns } from "./reels.mjs";
 import {
   config,
@@ -31,6 +33,10 @@ const icon = (id, i) =>
 const item = (k, v) =>
   '<div class="item">' + t(k) + "<b>" + num(v) + "</b></div>";
 function render(content, c = "panel") {
+  if (releaseCard) {
+    releaseCard();
+    releaseCard = null;
+  }
   document.documentElement.lang = db.p.lang ? "en" : "it";
   document.body.classList.toggle("reduce", !!db.p.reduce);
   document.body.classList.toggle("left", !!db.p.left);
@@ -51,7 +57,173 @@ function panel(title, body, actions) {
   render("<h1>" + t(title) + "</h1>" + body + button("back"));
   bind({ back: paused ? pause : home, ...actions });
 }
+const activeStats = () => (g?.date ? db.daily.s : db.s);
+const squareLabel = () =>
+  g.date
+    ? t("Sfida|Daily") + " · " + g.n + " / " + g.limit
+    : t("square") + " " + g.n;
+const dateLabel = (date) =>
+  new Date(date + "T00:00:00Z").toLocaleDateString(
+    db.p.lang ? "en-GB" : "it-IT",
+    { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" },
+  );
+function dailyMenu() {
+  const date = today(),
+    run = db.daily.g,
+    current = run?.date === date;
+  const closed = run?.phase === "over";
+  const pending = run && !closed && !current;
+  const history = db.daily.history
+    .map((entry) => item(dateLabel(entry.date), entry.score))
+    .join("");
+  panel(
+    "daily",
+    "<b>" +
+      dateLabel(date) +
+      '</b><p class="dailyRules">' +
+      t("dailyRules") +
+      "</p>" +
+      item("dailyRecord", db.daily.s.record) +
+      (current && !closed ? item("score", run.score) : "") +
+      button(
+        "challenge",
+        current ? (closed ? "Risultato|Result" : "resume") : "play",
+        "cta",
+      ) +
+      (pending
+        ? button(
+            "previous",
+            t("Riprendi|Resume") + " " + dateLabel(run.date),
+            "small",
+          )
+        : "") +
+      (history
+        ? "<details><summary>" +
+          t("Ultime sfide|Recent challenges") +
+          "</summary>" +
+          history +
+          "</details>"
+        : ""),
+    {
+      challenge: () => {
+        if (today() !== date) return dailyMenu();
+        const launch = () => {
+          const candidate = openDaily(db.daily, date);
+          if (!candidate)
+            return panel(
+              "daily",
+              t(
+                "Controlla la data del dispositivo.|Check the date on your device.",
+              ),
+              { back: home },
+            );
+          g = candidate;
+          save(db);
+          if (g.phase === "over") over(false);
+          else game();
+        };
+        if (pending)
+          panel(
+            "daily",
+            t(
+              "Lasciare la sfida precedente e iniziare quella di oggi?|Leave the previous challenge and start today's?",
+            ) + button("yes", "play", "cta"),
+            { back: dailyMenu, yes: launch },
+          );
+        else launch();
+      },
+      previous: () => {
+        g = run;
+        game();
+      },
+    },
+  );
+}
+let releaseCard;
+async function scoreCard() {
+  const daily = !!g.date;
+  const title = daily
+    ? t("daily") + " · " + dateLabel(g.date)
+    : t("Classica|Classic");
+  const summary = t("wins") + "  " + g.wins + " / " + g.n;
+  const rounds = daily
+    ? Array.from({ length: g.limit }, (_, i) => g.rounds[i] ?? null)
+    : null;
+  const caption = daily
+    ? t("Stessi rulli. Tocca a te!|Same reels. Your turn!")
+    : t("Batti il mio punteggio!|Beat my score!");
+  panel(
+    "share",
+    '<div id="preview" aria-live="polite">' +
+      t("Preparo la scheda…|Preparing card…") +
+      "</div>",
+    { back: () => over(false) },
+  );
+  const preview = $("#preview");
+  try {
+    const score = num(g.score);
+    const file = await makeCard({
+      asset,
+      score,
+      mode: title,
+      rounds,
+      summary,
+      caption,
+      language: db.p.lang ? "en" : "it",
+    });
+    if (!preview.isConnected) return;
+    const url = URL.createObjectURL(file);
+    releaseCard = () => URL.revokeObjectURL(url);
+    const image = new Image();
+    image.src = url;
+    image.alt =
+      title +
+      " · " +
+      score +
+      " · " +
+      summary +
+      (rounds ? " · " + rounds.filter((v) => v != null).join(", ") : "");
+    const download = document.createElement("a");
+    download.href = url;
+    download.download = file.name;
+    download.textContent = t("download");
+    download.className = "small";
+    preview.replaceChildren(image, download);
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      const share = document.createElement("button");
+      share.textContent = t("share");
+      share.className = "small";
+      share.onclick = async () => {
+        try {
+          await navigator.share({
+            files: [file],
+            title: "Spin Square",
+            text:
+              title +
+              " · " +
+              score +
+              " · https://varisco07.github.io/spin-square/",
+          });
+        } catch (error) {
+          if (error.name !== "AbortError") share.remove();
+        }
+      };
+      preview.insertBefore(share, download);
+    }
+  } catch {
+    if (preview.isConnected)
+      preview.textContent =
+        title +
+        " · " +
+        num(g.score) +
+        " · " +
+        summary +
+        (rounds ? " · " + rounds.filter((v) => v != null).join(", ") : "");
+  }
+}
+
 function home() {
+  g = db.g;
   paused = false;
   if (g?.phase === "over") {
     g = db.g = null;
@@ -69,6 +241,7 @@ function home() {
       "</div></div>" +
       (resume ? button("resume", "resume", "cta") : "") +
       button("play", "play", resume ? "cta blue" : "cta") +
+      button("daily", "daily", "small dailyLink") +
       "<nav>" +
       icon("stats", 8) +
       icon("settings", 7) +
@@ -76,6 +249,7 @@ function home() {
     "home",
   );
   bind({
+    daily: dailyMenu,
     resume: game,
     play: () =>
       resume
@@ -183,10 +357,10 @@ function pause() {
   paused = true;
   render(
     "<h1>" +
-      t("pause") +
+      t(g.date ? "daily" : "pause") +
       "</h1>" +
       item("score", g.score) +
-      item("record", db.s.record) +
+      item("record", activeStats().record) +
       button("resume", "resume", "cta") +
       (g.lastSquare
         ? button("review", "Ultimo quadrato|Last square", "small")
@@ -205,19 +379,27 @@ function over(sound = true) {
   busy = false;
   if (sound) fx("over", 100);
   render(
-    "<h1>Game Over</h1>" +
+    "<h1>" +
+      (g.date
+        ? t(g.n === g.limit && g.lives ? "complete" : "done")
+        : "Game Over") +
+      "</h1>" +
+      (g.date ? "<small>" + dateLabel(g.date) + "</small>" : "") +
       (g.score > g.initial ? "<b>" + t("new") + "</b>" : "") +
       item("score", g.score) +
-      item("record", db.s.record) +
+      item("record", activeStats().record) +
       item("total", g.n) +
       ["wins", "best", "max"].map((k) => item(k, g[k])).join("") +
       (g.bestSquare
         ? button("review", "Miglior quadrato|Best square", "small")
         : "") +
-      button("again", "again", "cta") +
-      button("menu"),
+      button("share", "share", "small") +
+      (g.date
+        ? button("menu", "menu", "cta blue")
+        : button("again", "again", "cta") + button("menu")),
   );
   bind({
+    share: scoreCard,
     again: newGame,
     menu: home,
     review: () => reviewSquare(g.bestSquare, () => over(false)),
@@ -267,15 +449,13 @@ function game() {
       '</span></div><div id="record"><small>' +
       t("record") +
       "</small>" +
-      num(db.s.record) +
+      num(activeStats().record) +
       '</div><div id="lives">' +
       hearts() +
       "</div>" +
       icon("pause", 14) +
       '</header><div class="tag">' +
-      t("square") +
-      " " +
-      g.n +
+      squareLabel() +
       '</div><div class="board"><div class="grid"></div></div><div class="hint" aria-live="polite"></div><div class="machine"><div class="grid"></div><button class="lever" aria-label="' +
       t("pull") +
       '">' +
@@ -532,14 +712,14 @@ function reviewSquare(snapshot, back) {
 }
 async function resolveSquare() {
   lock(true);
-  settle(g, db.s);
+  settle(g, activeStats());
   g.lastSquare = { n: g.n, cells: g.rows.flat() };
   if (g.result.points && g.result.points === g.max) g.bestSquare = g.lastSquare;
   save(db);
   let r = g.result,
     board = $(".board"),
     cells = all(".board .cell");
-  $("#record small").nextSibling.textContent = num(db.s.record);
+  $("#record small").nextSibling.textContent = num(activeStats().record);
   if (!r.points) {
     hint("loss");
     fx("loss", 75);
@@ -608,13 +788,14 @@ async function resolveSquare() {
     await wait(1070);
   }
   next(g);
+  if (g.date) finishDaily(db.daily);
   db.tutorial = false;
   save(db);
   if (g.phase === "over") return over();
   if ($(".tutorial")) $(".tutorial").remove();
-  $(".tag").textContent = t("square") + " " + g.n;
+  $(".tag").textContent = squareLabel();
   $("#record").innerHTML =
-    "<small>" + t("record") + "</small>" + num(db.s.record);
+    "<small>" + t("record") + "</small>" + num(activeStats().record);
   refresh();
 }
 document.addEventListener("keydown", (event) => {

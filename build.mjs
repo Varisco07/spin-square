@@ -5,7 +5,16 @@ import {
 } from "node:fs";
 import { createHash } from "node:crypto";
 const file = (p) => read(p, "utf8");
-const modules = ["engine", "storage", "feedback", "locale", "reels", "app"];
+const modules = [
+  "engine",
+  "daily",
+  "card",
+  "storage",
+  "feedback",
+  "locale",
+  "reels",
+  "app",
+];
 let code = modules
   .map((k) =>
     file(k + ".mjs")

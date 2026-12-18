@@ -5,6 +5,7 @@ export const config = {
     [1, 4],
   ],
   lives: 3,
+  dailyLength: 5,
   triple: 100,
   min: 5,
   group: 200,
@@ -105,6 +106,7 @@ export function pick(g, i) {
 export function settle(g, s) {
   if (g.phase !== "full") return;
   let r = evaluate(g.rows.flat());
+  if (g.rounds) g.rounds[g.n - 1] = r.points;
   g.score += r.points;
   if (r.points) g.wins++;
   else g.lives--;
@@ -124,7 +126,7 @@ export function settle(g, s) {
 }
 export function next(g) {
   if (g.phase !== "result") return;
-  if (!g.lives) {
+  if (!g.lives || (g.limit && g.n >= g.limit)) {
     g.phase = "over";
     return;
   }
