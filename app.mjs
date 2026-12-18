@@ -688,12 +688,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const pop = [{ scale: ".78" }, { scale: "1.14" }, { scale: "1" }];
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 const symbols = [
-  "Cuore|Heart",
-  "Stella|Star",
-  "Sfera|Sphere",
-  "Triangolo|Triangle",
-  "Quadrato|Square",
-  "Diamante|Diamond",
+  "Ciliegie|Cherries", "Diamante|Diamond", "Stella|Star",
+  "Quadrifoglio|Clover", "Uva|Grapes", "Campana|Bell",
 ];
 const symbolName = (v) =>
   v === wild
@@ -722,9 +718,9 @@ function hint(k) {
   $(".hint").textContent = t(k);
 }
 function hearts() {
-  if (g.lives > config.lives) return img(0) + " × " + g.lives;
+  if (g.lives > config.lives) return img(20) + " × " + g.lives;
   return range(config.lives)
-    .map((i) => img(0, i >= g.lives ? "dead" : ""))
+    .map((i) => img(20, i >= g.lives ? "dead" : ""))
     .join("");
 }
 function game() {
