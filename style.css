@@ -1,5 +1,7 @@
 @font-face {
   font-family: Fred;
+  font-weight: 600;
+  font-display: swap;
   src: url(a/fredoka-latin-600-normal.woff2);
 }
 * {
@@ -16,8 +18,9 @@ body {
   color: white;
   text-align: center;
   font:
-    20px Fred,
+    600 20px Fred,
     sans-serif;
+  font-synthesis: none;
   display: grid;
   place-items: center;
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
@@ -66,7 +69,8 @@ section {
 }
 .home {
   gap: 5cqw;
-  transform: translateY(-3%);
+  position: relative;
+  bottom: 4cqw;
 }
 .logo {
   width: 98%;
@@ -85,7 +89,7 @@ header,
   box-shadow:
     0 0.9cqw #0b0944,
     0 1.6cqw 3cqw #157bff66;
-  text-shadow: 0 0.45cqw #351168;
+  text-shadow: 0 1px 2px #090a38a6;
 }
 .badge {
   display: flex;
@@ -102,23 +106,33 @@ header,
 small {
   display: block;
   color: #7efaff;
-  font-size: 3.6cqw;
+  font-size: max(12px, 3.7cqw);
   letter-spacing: 0.24cqw;
 }
 .cta {
   width: 66cqw;
   height: 19cqw;
-  background: url(a/15.webp) center/100% 100%;
   font-size: 8cqw;
-  text-shadow:
-    0 0.75cqw #126c21,
-    0 0 1cqw #136619;
-  padding-bottom: 1.6cqw;
+  position: relative;
+  isolation: isolate;
+  text-shadow: none;
+  padding-bottom: 0.6cqw;
+}
+/* Composite the glow separately so the label stays native text. */
+.cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url(a/15.webp) center/100% 100%;
+  filter: drop-shadow(0 0 3cqw #12eee961);
+}
+.cta.blue::before {
+  background-image: url(a/16.webp);
   filter: drop-shadow(0 1cqw 0.6cqw #5d1b8044);
 }
 .blue {
-  background-image: url(a/16.webp);
-  text-shadow: 0 0.6cqw #243694;
+  text-shadow: 0 1px 2px #270968;
   font-size: 5.5cqw;
   height: 16cqw;
 }
@@ -147,6 +161,7 @@ nav img {
 }
 h1,
 p {
+  font-weight: inherit;
   margin: 0;
 }
 h1 {
@@ -167,7 +182,7 @@ p {
   min-height: 10cqw;
 }
 b {
-  font-weight: normal;
+  font-weight: inherit;
   color: #91faff;
 }
 .small {
@@ -368,7 +383,7 @@ header button img {
   padding: 1.6cqw 2.8cqw;
 }
 .tutorial {
-  font-size: 3.8cqw;
+  font-size: max(12px, 3.9cqw);
 }
 .play:has(.tutorial) {
   gap: 1.2cqw;
@@ -406,11 +421,6 @@ header button img {
 }
 .cta:not(.blue) {
   color: #07195e;
-  text-shadow: 0 0.4cqw #79ffff;
-  filter: drop-shadow(0 0 3cqw #12eee961);
-}
-.cta {
-  padding-bottom: 0.6cqw;
 }
 .tag {
   border: 0;
