@@ -1229,3 +1229,23 @@ function trackDaily() {
     return '<b class="' + state + '">' + (score == null ? i + 1 : score ? '+' : '−') + '</b>';
   }).join("");
 }
+
+// Some mobile browsers still zoom on rapid taps despite touch-action.
+document.addEventListener("dblclick", (event) => event.preventDefault(), true);
+let lastTap = null;
+document.addEventListener("touchstart", (event) => {
+  if (event.touches.length > 1) lastTap = null;
+}, { passive: true, capture: true });
+document.addEventListener("touchend", (event) => {
+  if (event.touches.length || event.changedTouches.length !== 1) {
+    lastTap = null;
+    return;
+  }
+  const { clientX: x, clientY: y } = event.changedTouches[0];
+  const time = event.timeStamp;
+  if (lastTap && lastTap.target === event.target && time - lastTap.time < 350 &&
+      Math.hypot(x - lastTap.x, y - lastTap.y) < 28 && event.cancelable) {
+    event.preventDefault();
+  }
+  lastTap = { x, y, time, target: event.target };
+}, { passive: false, capture: true });
