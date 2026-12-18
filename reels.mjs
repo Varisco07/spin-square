@@ -8,12 +8,20 @@ export async function rollColumns(columns, reels, reduced, cell, fast) {
       if (!reduced) {
         col.innerHTML = final + old + final + old;
         await col.animate(
-          [{ transform: "translateY(-300%)" }, { transform: "translateY(0)" }],
-          { duration: ms, easing: "cubic-bezier(.44,0,.24,1)" },
+          [
+            {
+              transform: "translateY(-300%)",
+              easing: "cubic-bezier(.36,0,.26,1)",
+            },
+            { transform: "translateY(0)", offset: 0.85 },
+            { transform: "translateY(-2.2%)", offset: 0.92 },
+            { transform: "translateY(0)" },
+          ],
+          { duration: ms, easing: "linear" },
         ).finished;
       } else await new Promise((r) => setTimeout(r, ms));
       col.innerHTML = final;
-      fx("stop", 8);
+      fx("stop", 8, 1 + 0.09 * i);
     }),
   );
 }

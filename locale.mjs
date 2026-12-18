@@ -41,7 +41,7 @@ export const labels = {
   square: "Quadrato|Square",
   loss: "Nessuna combinazione · −1 vita|No match · −1 life",
   guide:
-    "Tieni premuta una riga per l’anteprima. Giro ×2 velocizza solo i rulli. Aziona la leva e scegli una riga intera. Riempi prima il centro, poi la parte alta e infine quella bassa.|Hold a row to preview. Spin ×2 only speeds up the reels. Pull the lever and choose a whole row. Fill the middle, top, then bottom.",
+    "Tieni premuta una riga per l’anteprima. Giro ×2 velocizza rulli e risultati. Aziona la leva e scegli una riga intera. Riempi prima il centro, poi la parte alta e infine quella bassa.|Hold a row to preview. Spin ×2 speeds up reels and results. Pull the lever and choose a whole row. Fill the middle, top, then bottom.",
   points:
     "Ogni tris in riga, colonna o diagonale vale 100 punti. Cinque uguali ovunque valgono 200, più 50 per ogni altro simbolo uguale.|Each horizontal, vertical or diagonal line of three scores 100. Five identical symbols anywhere score 200, plus 50 per extra symbol.",
   combo:

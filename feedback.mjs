@@ -75,6 +75,8 @@ export function animate(el, frames, duration, delay = 0) {
     el.animate(frames, { duration, delay, easing: "ease-in-out" });
 }
 export function burst(el, n, crystals = []) {
+  if (document.hidden) return;
+  if (navigator.hardwareConcurrency <= 4) n = Math.ceil(n * 0.5);
   if (prefs?.reduce) return;
   for (let i = 0; i < n; i++) {
     let star = new Image();

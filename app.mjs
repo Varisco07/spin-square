@@ -17,12 +17,13 @@ import {
   settle,
   next,
 } from "./engine.mjs";
-import { load, save, fresh } from "./storage.mjs";
+import { load, save, fresh, readBackup, restoreBackup } from "./storage.mjs";
 import { unlock, fx, animate, burst } from "./feedback.mjs";
 import { translate } from "./locale.mjs";
 const $ = (q) => document.querySelector(q),
   all = (q) => [...document.querySelectorAll(q)],
   root = $("main");
+let practice = null;
 let db = load(),
   g = db.g,
   paused = false,
@@ -49,10 +50,35 @@ function render(content, c = "panel") {
       themes[db.progress.theme][i + 2],
     ),
   );
+  document.body.style.setProperty(
+    "--pink",
+    ["#ff37bc", "#ff7256", "#31caff", "#ae78ff"][db.progress.theme],
+  );
+  document.body.classList.toggle("custom", !!db.progress.theme);
   document.documentElement.lang = db.p.lang ? "en" : "it";
   document.body.classList.toggle("reduce", !!db.p.reduce);
   document.body.classList.toggle("left", !!db.p.left);
   root.innerHTML = '<section class="' + c + '">' + content + "</section>";
+  const section = root.firstElementChild;
+  section.tabIndex = -1;
+  section.setAttribute(
+    "aria-label",
+    $("h1")?.textContent || (c === "play" ? t("Partita|Game") : "Spin Square"),
+  );
+  section.focus({ preventScroll: true });
+  if (c === "home") updateNotice();
+}
+function updateNotice() {
+  const section = $(".home");
+  if (section && !$("#notice") && document.documentElement.dataset.update) {
+    const note = document.createElement("small");
+    note.id = "notice";
+    note.role = "status";
+    note.textContent = t(
+      "Aggiornamento pronto · Riapri il gioco|Update ready · Reopen the game",
+    );
+    section.append(note);
+  }
 }
 function bind(actions) {
   for (let [id, fn] of Object.entries(actions)) {
@@ -70,13 +96,15 @@ function panel(title, body, actions) {
   bind({ back: paused ? pause : home, ...actions });
 }
 const activeStats = () =>
-  g?.arcade ? db.arcade.s : g?.date ? db.daily.s : db.s;
+  practice || (g?.arcade ? db.arcade.s : g?.date ? db.daily.s : db.s);
 const squareLabel = () =>
-  g.date
-    ? t("Sfida|Daily") + " · " + g.n + " / " + g.limit
-    : (g.arcade ? "Arcade · " : t("square") + " ") +
-      g.n +
-      (g.arcade && g.streak ? " · Combo ×" + g.resultCombo : "");
+  practice
+    ? "Tutorial"
+    : g.date
+      ? t("Sfida|Daily") + " · " + g.n + " / " + g.limit
+      : (g.arcade ? "Arcade · " : t("square") + " ") +
+        g.n +
+        (g.arcade && g.streak ? " · Combo ×" + g.resultCombo : "");
 const dateLabel = (date) =>
   new Date(date + "T00:00:00Z").toLocaleDateString(
     db.p.lang ? "en-GB" : "it-IT",
@@ -249,11 +277,18 @@ function arcadeMenu() {
         "Ogni potere si usa una volta a partita, a rulli fermi. Modifica i rulli prima di scegliere una riga.|Each power is available once per game after the reels stop. Edit the reels before choosing a row.",
       ) +
       "</p>" +
-      "<p>" +
-      t(
-        "Il jolly assume il simbolo più utile. ×2 raddoppia il quadrato se scegli la riga marcata. Puoi anche rigirare, scambiare due simboli o aggiungere una vita.|The wild takes the most valuable identity. ×2 doubles the square if you choose the marked row. You can also reroll, swap two symbols or add a life.",
-      ) +
-      "</p>" +
+      Object.keys(powers)
+        .map(
+          (id, i) =>
+            '<div class="guidePower">' +
+            img(22 + i) +
+            "<span><b>" +
+            t(powers[id]) +
+            "</b> · " +
+            t(descriptions[id]) +
+            "</span></div>",
+        )
+        .join("") +
       "<p>" +
       t(
         "Dal secondo quadrato a punti consecutivo: ×2, ×3, ×5, poi ×10. Una perdita azzera la serie.|Starting with the second consecutive scoring square: ×2, ×3, ×5, then ×10. A miss resets the streak.",
@@ -309,7 +344,7 @@ function progressMenu() {
     { themes: themeMenu },
   );
 }
-function themeMenu() {
+function themeMenu(returnTo = progressMenu) {
   const pr = db.progress;
   panel(
     "Temi|Themes",
@@ -341,7 +376,7 @@ function themeMenu() {
             "</b></button>",
         )
         .join(""),
-    { back: progressMenu },
+    { back: returnTo },
   );
   themes.forEach(([name, price], i) => {
     $("#theme" + i).onclick = () => {
@@ -349,7 +384,7 @@ function themeMenu() {
         if (equip(pr, i)) {
           save(db);
           fx("unlock", 18);
-          themeMenu();
+          themeMenu(returnTo);
         }
       };
       if (pr.owned.includes(i)) apply();
@@ -360,7 +395,7 @@ function themeMenu() {
             num(price) +
             " pt?" +
             button("buy", "Sblocca|Unlock", "cta"),
-          { back: themeMenu, buy: apply },
+          { back: () => themeMenu(returnTo), buy: apply },
         );
     };
   });
@@ -372,26 +407,56 @@ const powers = {
   life: "+1 vita|+1 life",
   double: "×2",
 };
+const descriptions = {
+  wild: "Sostituisce il simbolo più utile.|Takes the most valuable identity.",
+  swap: "Scambia due simboli sui rulli.|Swap two symbols on the reels.",
+  reroll: "Genera nove nuovi simboli.|Roll nine new symbols.",
+  life: "Aggiunge una vita.|Gain one life.",
+  double:
+    "Scegli la riga marcata per raddoppiare i punti.|Pick the marked row to double the score.",
+};
 let armed = null,
   first = null;
 function toolsUI() {
   const tray = $(".tools");
   if (!tray) return;
   tray.innerHTML = Object.entries(powers)
-    .map(
-      ([id, name]) =>
-        '<button id="' +
+    .map(([id, name], i) => {
+      const label =
+        t(name) +
+        " · " +
+        t(descriptions[id]) +
+        " " +
+        t("Usi|Uses") +
+        " " +
+        g.charges[id];
+      return (
+        '<button class="tool" id="' +
         id +
-        '" class="tool" aria-pressed="' +
+        '" aria-label="' +
+        label +
+        '" title="' +
+        label +
+        '" aria-pressed="' +
         (armed === id) +
         '" ' +
         (!g.charges[id] || g.phase !== "choose" ? "disabled" : "") +
         ">" +
-        t(name) +
-        "</button>",
-    )
+        img(22 + i) +
+        "<b>" +
+        g.charges[id] +
+        "</b></button>"
+      );
+    })
     .join("");
   for (const id of Object.keys(powers)) {
+    const control = $("#" + id);
+    control.onfocus = control.onmouseenter = () => {
+      if (!busy && !armed) hint(descriptions[id]);
+    };
+    control.onblur = control.onmouseleave = () => {
+      if (!busy && !armed) hint(g.phase === "ready" ? "pull" : "choose");
+    };
     $("#" + id).onclick = () => {
       if (busy || g.phase !== "choose") return;
       if (id === "life" || id === "reroll") {
@@ -439,6 +504,34 @@ function applyPower(id, a, b) {
   armed = null;
   first = null;
   fx("power", 22);
+  const tool = $("#" + id);
+  if (!db.p.reduce) {
+    const ghost = tool.querySelector("img").cloneNode();
+    const box = tool.querySelector("img").getBoundingClientRect();
+    Object.assign(ghost.style, {
+      position: "fixed",
+      left: box.x + "px",
+      top: box.y + "px",
+      width: box.width + "px",
+      zIndex: 5,
+    });
+    document.body.append(ghost);
+    const pose = {
+      wild: "rotate(135deg) scale(1.7)",
+      swap: "rotateY(180deg)",
+      reroll: "rotate(360deg)",
+      life: "scale(1.55)",
+      double: "scale(2)",
+    }[id];
+    ghost.animate(
+      [
+        { transform: "none" },
+        { transform: "translateY(-65%) " + pose, offset: 0.7 },
+        { transform: "translateY(-95%) " + pose, opacity: 0 },
+      ],
+      380,
+    ).onfinish = () => ghost.remove();
+  }
   if (id === "reroll") {
     roll();
     return;
@@ -482,7 +575,36 @@ function flyPoints(amount) {
   ).onfinish = () => el.remove();
 }
 
+function training() {
+  practice = fresh().s;
+  g = start(42, practice);
+  game();
+}
+function modeButton(id, key, index, run, style = "dailyLink") {
+  const saved = run && run.phase !== "over";
+  return (
+    '<button class="mode ' +
+    style +
+    '" id="' +
+    id +
+    '">' +
+    img(index) +
+    "<span>" +
+    t(key) +
+    (saved
+      ? "<small>" +
+        num(run.score) +
+        " pt · " +
+        t("square") +
+        " " +
+        run.n +
+        "</small>"
+      : "") +
+    "</span></button>"
+  );
+}
 function home() {
+  practice = null;
   g = db.g;
   paused = false;
   if (g?.phase === "over") {
@@ -504,13 +626,31 @@ function home() {
       "</small>" +
       num(db.s.record) +
       "</div></div>" +
-      (resume ? button("resume", "resume", "cta") : "") +
-      button("play", "Classica|Classic", resume ? "cta blue" : "cta") +
+      modeButton(
+        resume ? "resume" : "play",
+        resume ? "Continua · Classica|Continue · Classic" : "Classica|Classic",
+        27,
+        g,
+        "cta",
+      ) +
+      (resume ? button("play", "Nuova classica|New classic", "small") : "") +
       '<div class="actions">' +
-      button("daily", "daily", "dailyLink") +
-      button("arcade", "Arcade", "dailyLink") +
+      modeButton("daily", "daily", 28, db.daily.g) +
+      modeButton("arcade", "Arcade", 29, db.arcade.g) +
       "</div>" +
+      (db.tutorial
+        ? button(
+            "practice",
+            "Tutorial · Prova libera|Tutorial · Practice",
+            "small",
+          )
+        : "") +
       "<nav>" +
+      '<button id="palette" aria-label="' +
+      t("Temi|Themes") +
+      '">' +
+      img(30) +
+      "</button>" +
       icon("stats", 8) +
       button("progress", "Traguardi|Goals", "small") +
       icon("settings", 7) +
@@ -518,6 +658,8 @@ function home() {
     "home",
   );
   bind({
+    practice: training,
+    palette: () => themeMenu(home),
     daily: dailyMenu,
     arcade: arcadeMenu,
     progress: progressMenu,
@@ -532,14 +674,27 @@ function home() {
           )
         : newGame(),
     settings,
-    stats: () =>
-      panel(
-        "stats",
-        Object.keys(db.s)
-          .map((k) => item(k, db.s[k]))
-          .join(""),
-      ),
+    stats: () => showStats(0),
   });
+}
+function showStats(index) {
+  const sources = [db, db.daily, db.arcade],
+    names = ["Classica|Classic", "daily", "Arcade"];
+  panel(
+    "stats",
+    '<div class="actions">' +
+      names.map((n, i) => button("stat" + i, n, "small")).join("") +
+      "</div>" +
+      Object.entries(sources[index].s)
+        .map(([k, v]) => item(k, v))
+        .join(""),
+    {
+      stat0: () => showStats(0),
+      stat1: () => showStats(1),
+      stat2: () => showStats(2),
+    },
+  );
+  $("#stat" + index).setAttribute("aria-pressed", "true");
 }
 function settings() {
   let actions = {},
@@ -565,15 +720,58 @@ function settings() {
     body +
       button("rules") +
       button("tutorial", "Tutorial", "small") +
+      '<div class="actions">' +
+      button("exportData", "Esporta|Export", "small") +
+      button("importData", "Importa|Import", "small") +
+      "</div>" +
       button("reset", "reset", "small") +
       '<div id="offlineInfo" role="status"></div>',
     {
       ...actions,
       rules,
-      tutorial: () => {
-        db.tutorial = true;
-        save(db);
-        g ? game() : newGame();
+      tutorial: training,
+      exportData: () => {
+        const a = document.createElement("a");
+        a.download = "SpinSquare.json";
+        a.href = URL.createObjectURL(
+          new Blob([JSON.stringify({ version: 1, data: db })], {
+            type: "application/json",
+          }),
+        );
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      },
+      importData: () => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = ".json";
+        input.onchange = async () => {
+          const file = input.files[0];
+          if (!file) return;
+          try {
+            if (file.size > 500000) throw Error();
+            const data = readBackup(await file.text());
+            panel(
+              "Importa|Import",
+              t(
+                "Sostituire tutti i dati locali con questo backup?|Replace all local data with this backup?",
+              ) + button("yes", "Importa|Import"),
+              {
+                back: settings,
+                yes: () => {
+                  try {
+                    restoreBackup(data);
+                  } catch {
+                    alert(t("Memoria non disponibile|Storage unavailable"));
+                  }
+                },
+              },
+            );
+          } catch {
+            alert(t("Backup non valido|Invalid backup"));
+          }
+        };
+        input.click();
       },
       reset: () =>
         panel(
@@ -610,7 +808,11 @@ function rules() {
 }
 function offlineInfo() {
   const label = $("#offlineInfo");
-  if (label)
+  if (label && document.documentElement.dataset.update) {
+    label.textContent = t(
+      "Aggiornamento pronto. Chiudi tutte le schede del gioco e riapri.|Update ready. Close all game tabs and reopen.",
+    );
+  } else if (label)
     label.textContent = t(
       !document.querySelector('link[rel="manifest"]') ||
         document.documentElement.dataset.offline === "ready"
@@ -618,8 +820,12 @@ function offlineInfo() {
         : "Offline non confermato|Offline access unconfirmed",
     );
 }
-window.addEventListener("offline-ready", offlineInfo);
+window.addEventListener("offline-ready", () => {
+  offlineInfo();
+  updateNotice();
+});
 function newGame() {
+  db.tutorial = false;
   g = db.g = start(crypto.getRandomValues(new Uint32Array(1))[0], db.s);
   save(db);
   game();
@@ -688,8 +894,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const pop = [{ scale: ".78" }, { scale: "1.14" }, { scale: "1" }];
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 const symbols = [
-  "Ciliegie|Cherries", "Diamante|Diamond", "Stella|Star",
-  "Quadrifoglio|Clover", "Uva|Grapes", "Campana|Bell",
+  "Ciliegie|Cherries",
+  "Diamante|Diamond",
+  "Stella|Star",
+  "Quadrifoglio|Clover",
+  "Uva|Grapes",
+  "Campana|Bell",
 ];
 const symbolName = (v) =>
   v === wild
@@ -711,6 +921,7 @@ const dest = () => config.order[count()];
 function lock(value) {
   busy = value;
   $("#pause").disabled = value;
+  $("#speed").disabled = value;
   all(".tool").forEach((b) => (b.disabled = value));
   if ($("#skip")) $("#skip").disabled = value;
 }
@@ -744,7 +955,9 @@ function game() {
       '</header><div class="tag">' +
       "<span>" +
       squareLabel() +
-      '</span>' + (g.date ? '<div id="rounds"></div>' : '') + '<button id="speed"></button>' +
+      "</span>" +
+      (g.date ? '<div id="rounds"></div>' : "") +
+      '<button id="speed"></button>' +
       '</div><div class="board"><div class="grid"></div></div><div class="hint" aria-live="polite"></div><div class="machine"><div class="grid"></div><button class="lever" aria-label="' +
       t("pull") +
       '">' +
@@ -753,7 +966,7 @@ function game() {
       "</button></div>" +
       (g.arcade
         ? '<div class="tools"></div>'
-        : db.tutorial
+        : practice
           ? '<div class="tutorial"><span></span>' +
             button("skip", "skip", "small") +
             "</div>"
@@ -766,11 +979,12 @@ function game() {
     skip: () => {
       db.tutorial = false;
       save(db);
-      $(".tutorial").remove();
+      home();
     },
   });
   speedLabel();
   $("#speed").onclick = () => {
+    if (busy) return;
     db.p.fast = !db.p.fast;
     save(db);
     speedLabel();
@@ -805,6 +1019,18 @@ function game() {
   };
   refresh();
   if (g.phase === "full" || g.phase === "result") resolveSquare();
+  else if (!db.p.reduce)
+    all(".board .cell").forEach((el, i) =>
+      animate(
+        el,
+        [
+          { opacity: 0, scale: 0.7 },
+          { opacity: 1, scale: 1 },
+        ],
+        220,
+        i * 22,
+      ),
+    );
 }
 function refresh() {
   if (g.phase === "rolling") {
@@ -962,7 +1188,7 @@ async function roll() {
   animate(
     $(".stick"),
     [0, -116, 15, -5, 0].map((a) => ({ transform: "rotateX(" + a + "deg)" })),
-    560,
+    db.p.fast ? 330 : 560,
   );
   await wait(db.p.reduce ? 35 : db.p.fast ? 55 : 100);
   fx(db.p.fast || db.p.reduce ? "quick" : "roll");
@@ -1027,7 +1253,7 @@ function drawMatch(ids) {
     const [a, , b] = ids,
       dx = (b % 3) - (a % 3),
       dy = Math.floor(b / 3) - Math.floor(a / 3);
-    line.className = "line";
+    line.className = dx && dy ? "line diagonal" : "line";
     Object.assign(line.style, {
       left: (((a % 3) + 0.5) * 100) / 3 + "%",
       top: ((Math.floor(a / 3) + 0.5) * 100) / 3 + "%",
@@ -1094,9 +1320,40 @@ function reviewSquare(snapshot, back) {
 }
 async function resolveSquare() {
   lock(true);
+  let skipped = false,
+    finish;
+  const speed = $("#speed");
+  const handler = speed.onclick;
+  speed.disabled = false;
+  speed.textContent = t("Salta effetti|Skip effects");
+  speed.removeAttribute("aria-pressed");
+  speed.onclick = () => {
+    skipped = true;
+    all(".spark,.flying").forEach((el) => el.remove());
+    all(".board .cell,.hint,#record,#lives").forEach((el) =>
+      el.getAnimations().forEach((anim) => anim.cancel()),
+    );
+    finish?.();
+  };
+  const hideResult = () => {
+    if (document.hidden) speed.onclick?.();
+  };
+  document.addEventListener("visibilitychange", hideResult);
+  const delay = (ms) =>
+    new Promise((resolve) => {
+      if (skipped || document.hidden) return resolve();
+      const timer = setTimeout(
+        resolve,
+        db.p.reduce ? Math.min(ms, 220) : db.p.fast ? ms * 0.55 : ms,
+      );
+      finish = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+    });
   const unpaid = g.phase === "full";
   settle(g, activeStats());
-  const unlocked = unpaid ? earn(db.progress, g) : [];
+  const unlocked = unpaid && !practice ? earn(db.progress, g) : [];
   trackDaily();
   g.resultCombo = g.result.combo || 1;
   g.lastSquare = { n: g.n, cells: g.rows.flat(), result: g.result };
@@ -1124,17 +1381,18 @@ async function resolveSquare() {
       [0, -2, 2, -1, 1, 0].map((x) => ({ translate: x + "cqw" })),
       360,
     );
-    await wait(680);
+    await delay(680);
   } else {
     fx("win", 30);
     let matches = [...r.matches];
     if (r.group.length) matches.push(r.group);
     for (let ids of matches) {
+      if (skipped) break;
       cells.forEach((c, i) => c.classList.toggle("hit", ids.includes(i)));
       const line = drawMatch(ids);
       hint(matchLabel(ids, r));
       fx(ids.length === 3 ? "line" : "group", 8);
-      await wait(r.perfect ? 155 : 370);
+      await delay(r.perfect ? 155 : 370);
       line.remove();
     }
     cells.forEach((el, i) =>
@@ -1143,8 +1401,13 @@ async function resolveSquare() {
         matches.some((ids) => ids.includes(i)),
       ),
     );
-    if (r.mult > 1) fx("multi");
-    if (r.perfect) {
+    if (r.mult > 1 && !skipped) {
+      fx("multi");
+      hint("×" + r.mult);
+      animate($(".hint"), pop, 220);
+      await delay(240);
+    }
+    if (r.perfect && !skipped) {
       $("#lives").innerHTML = hearts();
       animate($("#lives"), pop, 560);
       hint("PERFECT SQUARE · " + t("+1 vita|+1 life"));
@@ -1153,43 +1416,60 @@ async function resolveSquare() {
         animate(el, [{ rotate: "0deg" }, { rotate: "360deg" }], 570, i * 50),
       );
       burst(board, 42, [asset(2), asset(3), asset(4), asset(5)]);
-      await wait(1150);
+      await delay(1150);
     }
-    if (r.combo > 1) {
+    if (!skipped && r.combo > 1) {
       hint("Combo ×" + r.combo);
       animate($(".hint"), pop, 250);
       fx("combo", 16 + r.combo * 2, 0.8 + r.combo * 0.06);
-      await wait(320);
+      await delay(320);
     }
     hint(formula(r));
-    flyPoints(r.points);
+    if (!skipped) flyPoints(r.points);
     animate($(".hint"), pop, 360);
-    burst(board, r.mult * 3 + (r.combo || 1) * 2);
+    if (!skipped) burst(board, r.mult * 3 + (r.combo || 1) * 2);
     let begin = performance.now();
     const scoreNode = $("#score");
     function tick(now) {
-      if (!scoreNode.isConnected) return;
+      if (
+        skipped ||
+        g.phase !== "result" ||
+        g.result !== r ||
+        !scoreNode.isConnected
+      )
+        return;
       let p = db.p.reduce ? 1 : Math.min(1, Math.max(0, (now - begin) / 470));
       scoreNode.textContent = num(g.score - Math.round(r.points * (1 - p)));
       if (p < 1) requestAnimationFrame(tick);
     }
     tick(begin);
-    if (r.record) {
+    if (r.record && !practice && !skipped) {
       $("#record").innerHTML = "<small>" + t("new") + "</small>" + num(g.score);
       animate($("#record"), pop, 580);
       burst($("#record"), 8);
       fx("record");
     }
-    await wait(r.perfect ? 1100 : 810);
+    await delay(r.perfect ? 1100 : 810);
   }
-  if (unlocked.length) {
+  for (const goal of unlocked) {
+    if (skipped) break;
     fx("unlock");
-    hint(t("Traguardo|Goal") + " · " + t(unlocked[0]));
-    await wait(700);
+    hint(t("Traguardo|Goal") + " · " + t(goal));
+    animate($(".hint"), pop, 360);
+    await delay(850);
   }
+  $("#score").textContent = num(g.score);
+  $("#lives").innerHTML = hearts();
+  document.removeEventListener("visibilitychange", hideResult);
+  speed.onclick = handler;
+  speedLabel();
   next(g);
   if (g.date) finishDaily(db.daily);
-  if (!g.arcade) db.tutorial = false;
+  if (practice) {
+    db.tutorial = false;
+    save(db);
+    return home();
+  }
   save(db);
   if (g.phase === "over") return over();
   if ($(".tutorial")) $(".tutorial").remove();
@@ -1223,29 +1503,58 @@ else home();
 
 function trackDaily() {
   if (!g.date) return;
-  $("#rounds").innerHTML = range(g.limit).map(i => {
-    const score = g.rounds[i];
-    const state = score == null ? (i + 1 === g.n ? "current" : "") : score ? "win" : "miss";
-    return '<b class="' + state + '">' + (score == null ? i + 1 : score ? '+' : '−') + '</b>';
-  }).join("");
+  $("#rounds").innerHTML = range(g.limit)
+    .map((i) => {
+      const score = g.rounds[i];
+      const state =
+        score == null
+          ? i + 1 === g.n
+            ? "current"
+            : ""
+          : score
+            ? "win"
+            : "miss";
+      return (
+        '<b class="' +
+        state +
+        '">' +
+        (score == null ? i + 1 : score ? "+" : "−") +
+        "</b>"
+      );
+    })
+    .join("");
 }
 
 // Some mobile browsers still zoom on rapid taps despite touch-action.
 document.addEventListener("dblclick", (event) => event.preventDefault(), true);
 let lastTap = null;
-document.addEventListener("touchstart", (event) => {
-  if (event.touches.length > 1) lastTap = null;
-}, { passive: true, capture: true });
-document.addEventListener("touchend", (event) => {
-  if (event.touches.length || event.changedTouches.length !== 1) {
-    lastTap = null;
-    return;
-  }
-  const { clientX: x, clientY: y } = event.changedTouches[0];
-  const time = event.timeStamp;
-  if (lastTap && lastTap.target === event.target && time - lastTap.time < 350 &&
-      Math.hypot(x - lastTap.x, y - lastTap.y) < 28 && event.cancelable) {
-    event.preventDefault();
-  }
-  lastTap = { x, y, time, target: event.target };
-}, { passive: false, capture: true });
+document.addEventListener(
+  "touchstart",
+  (event) => {
+    if (event.touches.length > 1) lastTap = null;
+  },
+  { passive: true, capture: true },
+);
+document.addEventListener(
+  "touchend",
+  (event) => {
+    if (event.touches.length || event.changedTouches.length !== 1) {
+      lastTap = null;
+      return;
+    }
+    const { clientX: x, clientY: y } = event.changedTouches[0];
+    const time = event.timeStamp;
+    if (
+      !event.target.closest(".browse") &&
+      lastTap &&
+      lastTap.target === event.target &&
+      time - lastTap.time < 350 &&
+      Math.hypot(x - lastTap.x, y - lastTap.y) < 28 &&
+      event.cancelable
+    ) {
+      event.preventDefault();
+    }
+    lastTap = { x, y, time, target: event.target };
+  },
+  { passive: false, capture: true },
+);

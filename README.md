@@ -4,7 +4,7 @@ Apri SpinSquare.html in un browser moderno con JavaScript e memoria locale abili
 
 Dalla cartella game, con Node 22 o successivo, esegui `node build.mjs` per ricostruire il file nella cartella superiore. `node test.mjs` esegue le verifiche di logica e le simulazioni. Per il test browser copia il file ricostruito in una cartella di prova come index.html e servi quella cartella con `python -m http.server 8081 --bind 127.0.0.1`. Esegui `python browser_test.py` con Playwright e Chromium in /usr/bin/chromium. Il test usa un profilo temporaneo.
 
-Il motore in engine.mjs contiene config, generatore Mulberry32, valutazione e transizioni. start(seed, stats()) riproduce le estrazioni con lo stesso ordine delle mosse. Il salvataggio contiene stato e seed. Le animazioni interrotte ripartono dal risultato logico già registrato. La partita più lunga si misura in quadrati, la miglior combinazione in numero di configurazioni simultanee. Il tutorial utilizza i giri reali. Il reset cancella solo la chiave del gioco.
+Il motore in engine.mjs contiene config, generatore Mulberry32, valutazione e transizioni. start(seed, stats()) riproduce le estrazioni con lo stesso ordine delle mosse. Il salvataggio contiene stato e seed. Le animazioni interrotte ripartono dal risultato logico già registrato. La partita più lunga si misura in quadrati, la miglior combinazione in numero di configurazioni simultanee. Il tutorial usa un quadrato di prova indipendente. Il reset cancella solo la chiave del gioco.
 
 ## Bilanciamento
 
@@ -43,7 +43,7 @@ Esegui `node build.mjs` dopo ogni modifica ai file dell’app e includi `cache-l
 
 Nel menu scegli **Sfida del giorno**. Il seed è una funzione della data UTC del dispositivo. Per ogni giro la matrice è identica tra giocatori della stessa versione, indipendentemente dalle scelte. La sfida finisce al quinto quadrato o quando le vite scendono a zero. La regola della vita extra resta attiva. Le probabilità sono quelle della classica. È disponibile un tentativo per data e profilo locale. I risultati restano sul dispositivo e non sono una classifica verificata.
 
-Le tre modalità hanno stati del generatore, salvataggi e record indipendenti. Dal menu della sfida è possibile riprendere la giornata precedente oppure sostituirla dopo conferma. Sono conservati i sette risultati giornalieri più recenti. Le statistiche nel menu principale si riferiscono alla modalità classica.
+Le tre modalità hanno stati del generatore, salvataggi e record indipendenti. Dal menu della sfida è possibile riprendere la giornata precedente oppure sostituirla dopo conferma. Sono conservati i sette risultati giornalieri più recenti. Le statistiche sono consultabili separatamente per ogni modalità.
 
 A fine partita premi **Condividi** per generare sul dispositivo una scheda PNG 1080 × 1350. Nella sfida, ogni casella contiene i punti del rispettivo quadrato. Uno zero rappresenta un quadrato senza combinazioni, un trattino indica un quadrato non giocato. La scheda non rivela i simboli. È possibile scaricarla o usare il pannello di condivisione sui browser compatibili.
 
@@ -62,3 +62,11 @@ Solo Arcade moltiplica il risultato per la serie di quadrati a punti. Il secondo
 I punti per i temi maturano dai quadrati completati dopo l’aggiornamento, prima dei bonus Arcade. Spendere punti non riduce i record. I progressi sono locali. GitHub Pages serve file statici e il gioco non invia risultati a un server.
 
 Esegui `node arcade_test.mjs` per verificare poteri, serie e traguardi. Con Playwright e Chromium esegui `python arcade_browser.py` e `python offline_test.py` per provare le interazioni e il ripristino offline.
+
+## Comandi e backup
+
+La tavolozza nel menu apre i temi. In Arcade, i numeri sulle icone indicano gli utilizzi rimasti. Giro ×2 velocizza anche i risultati. Salta effetti conclude subito il conteggio già registrato. Il tutorial nelle impostazioni non consuma la partita salvata.
+
+Usa Impostazioni → Esporta per conservare un file JSON con partite, preferenze, temi e statistiche. Importa controlla il formato e richiede conferma prima della sostituzione. Usa solo backup personali. Una copia locale di recupero protegge da JSON illeggibile, ma si perde cancellando i dati del browser. Al reset viene azzerata anche la copia. Gli aggiornamenti della PWA entrano in uso dopo la chiusura di tutte le schede.
+
+Esegui `python experience_test.py` per il tutorial, il salto degli effetti, il backup e il menu con una partita salvata.
