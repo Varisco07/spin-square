@@ -1056,3 +1056,9 @@ body:not(.custom) #arcade {
     translate: 0 0;
   }
 }
+
+footer {
+  color: #cbc5ed;
+  font-size: 3.3cqw;
+  text-align: center;
+}

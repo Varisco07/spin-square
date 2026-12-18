@@ -654,7 +654,7 @@ function home() {
       icon("stats", 8) +
       button("progress", "Traguardi|Goals", "small") +
       icon("settings", 7) +
-      "</nav>",
+      "</nav><footer>© 2026 Varisco Nicoló</footer>",
     "home",
   );
   bind({
@@ -725,7 +725,7 @@ function settings() {
       button("importData", "Importa|Import", "small") +
       "</div>" +
       button("reset", "reset", "small") +
-      '<div id="offlineInfo" role="status"></div>',
+      '<div id="offlineInfo" role="status"></div><footer>© 2026 Varisco Nicoló · ' + t("Tutti i diritti riservati.|All rights reserved.") + "</footer>",
     {
       ...actions,
       rules,

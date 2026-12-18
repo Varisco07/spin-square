@@ -70,3 +70,5 @@ La tavolozza nel menu apre i temi. In Arcade, i numeri sulle icone indicano gli 
 Usa Impostazioni → Esporta per conservare un file JSON con partite, preferenze, temi e statistiche. Importa controlla il formato e richiede conferma prima della sostituzione. Usa solo backup personali. Una copia locale di recupero protegge da JSON illeggibile, ma si perde cancellando i dati del browser. Al reset viene azzerata anche la copia. Gli aggiornamenti della PWA entrano in uso dopo la chiusura di tutte le schede.
 
 Esegui `python experience_test.py` per il tutorial, il salto degli effetti, il backup e il menu con una partita salvata.
+
+© 2026 Varisco Nicoló. Tutti i diritti riservati. [Note sul copyright](COPYRIGHT.txt)
