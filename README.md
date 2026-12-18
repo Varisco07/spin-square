@@ -43,7 +43,7 @@ Esegui `node build.mjs` dopo ogni modifica ai file dell’app e includi `cache-l
 
 Nel menu scegli **Sfida del giorno**. Il seed è una funzione della data UTC del dispositivo. Per ogni giro la matrice è identica tra giocatori della stessa versione, indipendentemente dalle scelte. La sfida finisce al quinto quadrato o quando le vite scendono a zero. La regola della vita extra resta attiva. Le probabilità sono quelle della classica. È disponibile un tentativo per data e profilo locale. I risultati restano sul dispositivo e non sono una classifica verificata.
 
-Le due modalità hanno stati del generatore, salvataggi e record indipendenti. Dal menu della sfida è possibile riprendere la giornata precedente oppure sostituirla dopo conferma. Sono conservati i sette risultati giornalieri più recenti. Le statistiche nel menu principale si riferiscono alla modalità classica.
+Le tre modalità hanno stati del generatore, salvataggi e record indipendenti. Dal menu della sfida è possibile riprendere la giornata precedente oppure sostituirla dopo conferma. Sono conservati i sette risultati giornalieri più recenti. Le statistiche nel menu principale si riferiscono alla modalità classica.
 
 A fine partita premi **Condividi** per generare sul dispositivo una scheda PNG 1080 × 1350. Nella sfida, ogni casella contiene i punti del rispettivo quadrato. Uno zero rappresenta un quadrato senza combinazioni, un trattino indica un quadrato non giocato. La scheda non rivela i simboli. È possibile scaricarla o usare il pannello di condivisione sui browser compatibili.
 
@@ -52,3 +52,13 @@ Usa `node daily_test.mjs` per controllare determinismo, storico e limiti. `pytho
 ### Riferimenti di prodotto
 
 Le schede App Store di [Woodoku](https://apps.apple.com/us/app/woodoku-wood-block-puzzles/id1496354836) e [Block Blast](https://apps.apple.com/us/app/block-blast/id1617391485) descrivono sfide quotidiane accanto alla corsa al punteggio. [NYT Games](https://apps.apple.com/us/app/nyt-games-wordle-crossword/id307569751) consente di confrontare i risultati giornalieri. In Spin Square, la stessa sequenza rende confrontabili le decisioni e la scheda consente di confrontare i risultati senza account.
+
+## Arcade e progressi
+
+Passa il mouse su una riga oppure tienila premuta per vedere l’anteprima. Su touch, rilascia per annullare e tocca brevemente per scegliere. Il pulsante Giro ×2 abbrevia l’animazione senza cambiare le estrazioni. Nella sfida, + indica un quadrato a punti e − una vita persa.
+
+Solo Arcade moltiplica il risultato per la serie di quadrati a punti. Il secondo vale ×2, il terzo ×3, il quarto ×5 e dal quinto si arriva a ×10. Un quadrato senza punti interrompe la serie. Dopo l’arresto dei rulli puoi usare ciascun potere una volta per partita. Il jolly assume il valore più vantaggioso al conteggio finale. Il simbolo ×2 deve finire nel quadrato per raddoppiarne il punteggio. Scambio e nuovo giro operano sui rulli, senza modificare righe già inserite.
+
+I punti per i temi maturano dai quadrati completati dopo l’aggiornamento, prima dei bonus Arcade. Spendere punti non riduce i record. I progressi sono locali. GitHub Pages serve file statici e il gioco non invia risultati a un server.
+
+Esegui `node arcade_test.mjs` per verificare poteri, serie e traguardi. Con Playwright e Chromium esegui `python arcade_browser.py` e `python offline_test.py` per provare le interazioni e il ripristino offline.

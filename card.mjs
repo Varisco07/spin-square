@@ -12,8 +12,8 @@ export async function makeCard({
   canvas.width = 1080;
   canvas.height = 1350;
   const ctx = canvas.getContext("2d");
-  const [bg, logo, trophy, tile] = await Promise.all(
-    ["bg", "logo", 6, 11].map(async (name) => {
+  const [logo, trophy, tile] = await Promise.all(
+    ["logo", 6, 4].map(async (name) => {
       const image = new Image();
       image.src = asset(name);
       await image.decode();
@@ -21,11 +21,12 @@ export async function makeCard({
     }),
   );
   await document.fonts.load("600 64px Fred");
-  const height = (bg.height * canvas.width) / bg.width;
-  ctx.drawImage(bg, 0, (canvas.height - height) * 0.75, canvas.width, height);
-  ctx.fillStyle = "rgba(5,8,66,.30)";
+  const bg = ctx.createLinearGradient(0, 0, 0, 1350);
+  bg.addColorStop(0, "#19344a");
+  bg.addColorStop(1, "#070b1a");
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 1080, 1350);
-  ctx.drawImage(logo, 195, 36, 690, (690 * logo.height) / logo.width);
+  ctx.drawImage(logo, 75, 210, 930, (930 * logo.height) / logo.width);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.shadowColor = "#080339";

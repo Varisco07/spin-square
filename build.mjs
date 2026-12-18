@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 const file = (p) => read(p, "utf8");
 const modules = [
   "engine",
+  "progress",
   "daily",
   "card",
   "storage",
@@ -24,6 +25,7 @@ let code = modules
   .join("\n");
 let assets = Object.fromEntries(
   readdirSync("a")
+    .filter((x) => !/^(9|10|11|15|16|bg)\.webp$/.test(x))
     .filter((x) => x.endsWith(".webp") || x.endsWith(".woff2"))
     .map((x) => [
       "a/" + x,

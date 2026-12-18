@@ -1,3 +1,4 @@
+import { progress } from "./progress.mjs";
 import { dailyState } from "./daily.mjs";
 import { stats } from "./engine.mjs";
 const key = "spin-square-v1";
@@ -14,6 +15,8 @@ export function fresh() {
     },
     tutorial: true,
     daily: dailyState(),
+    arcade: { g: null, s: stats() },
+    progress: progress(),
     g: null,
   };
 }
@@ -38,7 +41,7 @@ let warned = false;
 export function save(db) {
   try {
     if (outdated()) {
-      location.reload();
+      reloadLatest();
       return;
     }
     const value = JSON.stringify(db);
@@ -67,11 +70,18 @@ for (const type of ["click", "pointerdown", "keydown"]) {
       if (!outdated()) return;
       event.stopImmediatePropagation();
       event.preventDefault();
-      location.reload();
+      reloadLatest();
     },
     true,
   );
 }
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && outdated()) location.reload();
+  if (!document.hidden && outdated()) reloadLatest();
 });
+
+let refreshing = false;
+function reloadLatest() {
+  if (refreshing) return;
+  refreshing = true;
+  location.reload();
+}

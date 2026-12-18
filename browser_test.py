@@ -36,7 +36,7 @@ with sync_playwright() as pw:
  for i in range(2):
   p.tap('.lever')
   p.tap('.row:nth-last-child(2)')
- p.wait_for_timeout(3200)
+ p.wait_for_selector(".lever.live")
  print(state())
  assert state()['s']['total']==1
  p.tap('#pause')
@@ -70,7 +70,7 @@ with sync_playwright() as pw:
  assert state()['s']['record']==4800
  assert state()["g"]["lives"]==4
  assert 'PERFECT SQUARE' in p.inner_text('body')
- p.wait_for_timeout(2200)
+ p.wait_for_selector(".lever.live",timeout=6000)
  fixture([[0,1,2],[1,2,3],[3,0,1]],1)
  p.wait_for_selector('#again')
  p.wait_for_timeout(400)

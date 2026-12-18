@@ -11,6 +11,7 @@ export const config = {
   group: 200,
   extra: 50,
   cap: 4,
+  combo: [1, 2, 3, 5, 10],
   order: [1, 0, 2],
 };
 export const types = (n) => config.levels.find(([k]) => n >= k)[1];
@@ -105,7 +106,11 @@ export function pick(g, i) {
 }
 export function settle(g, s) {
   if (g.phase !== "full") return;
-  let r = evaluate(g.rows.flat());
+  let r = scoreFor(g, g.rows.flat());
+  g.streak = r.points ? (g.streak || 0) + 1 : 0;
+  g.longest = Math.max(g.longest || 0, g.streak);
+  g.lines = (g.lines || 0) + r.matches.length;
+  g.groups = (g.groups || 0) + Number(!!r.group.length);
   if (g.rounds) g.rounds[g.n - 1] = r.points;
   g.score += r.points;
   if (r.points) g.wins++;
@@ -135,4 +140,55 @@ export function next(g) {
   g.reels = null;
   g.result = null;
   g.phase = "ready";
+}
+
+// Arcade-only reel edits. Marked symbols retain their original identity.
+export const wild = 18,
+  mark = 20;
+export function arcadeRun(seed, s) {
+  return {
+    ...start(seed, s),
+    arcade: true,
+    charges: { wild: 1, reroll: 1, swap: 1, life: 1, double: 1 },
+  };
+}
+export function usePower(g, p, a, b) {
+  if (!g.arcade || g.phase !== "choose" || g.charges[p] !== 1) return false;
+  const valid = (i) => Number.isInteger(i) && i >= 0 && i < 9;
+  if (p === "reroll") g.phase = "ready";
+  else if (p === "life") g.lives++;
+  else if (!valid(a)) return false;
+  else if (p === "swap") {
+    if (!valid(b) || g.reels[a] === g.reels[b]) return false;
+    [g.reels[a], g.reels[b]] = [g.reels[b], g.reels[a]];
+  } else if (p === "wild") {
+    if (g.reels[a] >= mark) return false;
+    g.reels[a] = wild;
+  } else if (p === "double") {
+    if (g.reels[a] === wild) return false;
+    g.reels[a] += mark;
+  } else return false;
+  g.charges[p] = 0;
+  return true;
+}
+export function scoreFor(g, cells) {
+  const normalized = cells.map((v) => (v >= mark ? v - mark : v));
+  let r;
+  if (normalized.includes(wild)) {
+    for (let symbol = 0; symbol < types(g.n); symbol++) {
+      const candidate = evaluate(
+        normalized.map((v) => (v === wild ? symbol : v)),
+      );
+      if (!r || candidate.points > r.points)
+        r = { ...candidate, substitute: symbol };
+    }
+  } else r = evaluate(normalized);
+  r.normal = r.points;
+  r.combo =
+    g.arcade && r.points
+      ? config.combo[Math.min(g.streak || 0, config.combo.length - 1)]
+      : 1;
+  r.double = cells.some((v) => v >= mark) ? 2 : 1;
+  r.points *= r.combo * r.double;
+  return r;
 }

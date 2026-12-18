@@ -1,8 +1,14 @@
+import { goals, earn, equip, themes } from "./progress.mjs";
 import { today, openDaily, finishDaily } from "./daily.mjs";
 import { makeCard } from "./card.mjs";
 import { rollColumns } from "./reels.mjs";
 import {
   config,
+  arcadeRun,
+  usePower,
+  scoreFor,
+  wild,
+  mark,
   evaluate,
   start,
   spin,
@@ -37,6 +43,12 @@ function render(content, c = "panel") {
     releaseCard();
     releaseCard = null;
   }
+  ["ink", "tile", "rim", "accent", "wash"].forEach((key, i) =>
+    document.body.style.setProperty(
+      "--" + key,
+      themes[db.progress.theme][i + 2],
+    ),
+  );
   document.documentElement.lang = db.p.lang ? "en" : "it";
   document.body.classList.toggle("reduce", !!db.p.reduce);
   document.body.classList.toggle("left", !!db.p.left);
@@ -57,11 +69,14 @@ function panel(title, body, actions) {
   render("<h1>" + t(title) + "</h1>" + body + button("back"));
   bind({ back: paused ? pause : home, ...actions });
 }
-const activeStats = () => (g?.date ? db.daily.s : db.s);
+const activeStats = () =>
+  g?.arcade ? db.arcade.s : g?.date ? db.daily.s : db.s;
 const squareLabel = () =>
   g.date
     ? t("Sfida|Daily") + " · " + g.n + " / " + g.limit
-    : t("square") + " " + g.n;
+    : (g.arcade ? "Arcade · " : t("square") + " ") +
+      g.n +
+      (g.arcade && g.streak ? " · Combo ×" + g.resultCombo : "");
 const dateLabel = (date) =>
   new Date(date + "T00:00:00Z").toLocaleDateString(
     db.p.lang ? "en-GB" : "it-IT",
@@ -144,7 +159,9 @@ async function scoreCard() {
   const daily = !!g.date;
   const title = daily
     ? t("daily") + " · " + dateLabel(g.date)
-    : t("Classica|Classic");
+    : g.arcade
+      ? "Arcade"
+      : t("Classica|Classic");
   const summary = t("wins") + "  " + g.wins + " / " + g.n;
   const rounds = daily
     ? Array.from({ length: g.limit }, (_, i) => g.rounds[i] ?? null)
@@ -222,6 +239,249 @@ async function scoreCard() {
   }
 }
 
+function arcadeMenu() {
+  const saved = db.arcade.g;
+  panel(
+    "Arcade",
+    item("record", db.arcade.s.record) +
+      "<p>" +
+      t(
+        "Ogni potere si usa una volta a partita, a rulli fermi. Modifica i rulli prima di scegliere una riga.|Each power is available once per game after the reels stop. Edit the reels before choosing a row.",
+      ) +
+      "</p>" +
+      "<p>" +
+      t(
+        "Il jolly assume il simbolo più utile. ×2 raddoppia il quadrato se scegli la riga marcata. Puoi anche rigirare, scambiare due simboli o aggiungere una vita.|The wild takes the most valuable identity. ×2 doubles the square if you choose the marked row. You can also reroll, swap two symbols or add a life.",
+      ) +
+      "</p>" +
+      "<p>" +
+      t(
+        "Dal secondo quadrato a punti consecutivo: ×2, ×3, ×5, poi ×10. Una perdita azzera la serie.|Starting with the second consecutive scoring square: ×2, ×3, ×5, then ×10. A miss resets the streak.",
+      ) +
+      "</p>" +
+      button(
+        "launch",
+        saved && saved.phase !== "over" ? "resume" : "play",
+        "cta",
+      ) +
+      (saved?.phase === "over"
+        ? button("lastArc", "Risultato|Result", "small")
+        : ""),
+    {
+      launch: () => {
+        if (!saved || saved.phase === "over") newArcade();
+        else {
+          g = saved;
+          game();
+        }
+      },
+      lastArc: () => {
+        g = saved;
+        over(false);
+      },
+    },
+  );
+}
+function newArcade() {
+  g = db.arcade.g = arcadeRun(
+    crypto.getRandomValues(new Uint32Array(1))[0],
+    db.arcade.s,
+  );
+  save(db);
+  game();
+}
+function progressMenu() {
+  const pr = db.progress;
+  panel(
+    "Traguardi|Milestones",
+    goals
+      .map(([key, label, target]) => {
+        const value = Math.min(pr.values[key] || 0, target);
+        return (
+          '<div class="item">' +
+          t(label) +
+          "<b>" +
+          (value === target ? t("Fatto|Done") : value + " / " + target) +
+          "</b></div>"
+        );
+      })
+      .join("") + button("themes", "Temi|Themes"),
+    { themes: themeMenu },
+  );
+}
+function themeMenu() {
+  const pr = db.progress;
+  panel(
+    "Temi|Themes",
+    item("Punti disponibili|Available points", pr.balance) +
+      "<p>" +
+      t(
+        "I punti dei quadrati, prima dei bonus Arcade, si accumulano qui. Sbloccare un tema non modifica il tuo record.|Square scores before Arcade bonuses accumulate here. Unlocking a theme leaves your record intact.",
+      ) +
+      "</p>" +
+      themes
+        .map(
+          ([name, price, ink, tile, rim, accent], i) =>
+            '<button class="item theme" id="theme' +
+            i +
+            '" style="background:' +
+            tile +
+            '" ' +
+            (!pr.owned.includes(i) && pr.balance < price ? "disabled" : "") +
+            ">" +
+            name +
+            '<b style="color:' +
+            accent +
+            '">' +
+            (pr.theme === i
+              ? t("Attivo|Active")
+              : pr.owned.includes(i)
+                ? t("Usa|Use")
+                : num(price) + " pt") +
+            "</b></button>",
+        )
+        .join(""),
+    { back: progressMenu },
+  );
+  themes.forEach(([name, price], i) => {
+    $("#theme" + i).onclick = () => {
+      const apply = () => {
+        if (equip(pr, i)) {
+          save(db);
+          fx("unlock", 18);
+          themeMenu();
+        }
+      };
+      if (pr.owned.includes(i)) apply();
+      else
+        panel(
+          name,
+          t("Sbloccare per |Unlock for ") +
+            num(price) +
+            " pt?" +
+            button("buy", "Sblocca|Unlock", "cta"),
+          { back: themeMenu, buy: apply },
+        );
+    };
+  });
+}
+const powers = {
+  wild: "Jolly|Wild",
+  swap: "Scambia|Swap",
+  reroll: "Rigira|Reroll",
+  life: "+1 vita|+1 life",
+  double: "×2",
+};
+let armed = null,
+  first = null;
+function toolsUI() {
+  const tray = $(".tools");
+  if (!tray) return;
+  tray.innerHTML = Object.entries(powers)
+    .map(
+      ([id, name]) =>
+        '<button id="' +
+        id +
+        '" class="tool" aria-pressed="' +
+        (armed === id) +
+        '" ' +
+        (!g.charges[id] || g.phase !== "choose" ? "disabled" : "") +
+        ">" +
+        t(name) +
+        "</button>",
+    )
+    .join("");
+  for (const id of Object.keys(powers)) {
+    $("#" + id).onclick = () => {
+      if (busy || g.phase !== "choose") return;
+      if (id === "life" || id === "reroll") {
+        applyPower(id);
+        return;
+      }
+      armed = armed === id ? null : id;
+      first = null;
+      refresh();
+    };
+  }
+  if (!armed) return;
+  hint(
+    armed === "swap"
+      ? "Tocca due simboli|Tap two symbols"
+      : armed === "wild"
+        ? "Tocca un simbolo per il jolly|Tap a symbol for wild"
+        : "Tocca un simbolo per ×2|Tap a symbol for ×2",
+  );
+  all(".row").forEach((el) => el.remove());
+  all(".col").forEach((col, x) =>
+    [...col.children].forEach((el, y) => {
+      const index = y * 3 + x;
+      const b = document.createElement("button");
+      b.className = "edit";
+      b.ariaLabel = t(powers[armed]) + " " + el.firstChild.alt;
+      b.onclick = () => {
+        if (armed === "swap" && first === null) {
+          first = index;
+          el.classList.add("hit");
+          hint("Ora il secondo|Now the second");
+          return;
+        }
+        applyPower(armed, first ?? index, index);
+      };
+      el.append(b);
+    }),
+  );
+}
+function applyPower(id, a, b) {
+  if (!usePower(g, id, a, b)) {
+    hint("Scegli un altro simbolo|Pick another symbol");
+    return;
+  }
+  armed = null;
+  first = null;
+  fx("power", 22);
+  if (id === "reroll") {
+    roll();
+    return;
+  }
+  save(db);
+  $("#lives").innerHTML = hearts();
+  refresh();
+}
+function formula(r) {
+  return (
+    num(r.base) +
+    " × " +
+    r.mult +
+    (r.combo > 1 ? " × " + r.combo : "") +
+    (r.double > 1 ? " × 2" : "") +
+    " = +" +
+    num(r.points)
+  );
+}
+function flyPoints(amount) {
+  if (db.p.reduce) return;
+  const from = $(".hint").getBoundingClientRect(),
+    to = $("#score").getBoundingClientRect();
+  const el = document.createElement("b");
+  el.className = "flying";
+  el.textContent = "+" + num(amount);
+  const x = from.left + from.width / 2,
+    y = from.top;
+  Object.assign(el.style, { left: x + "px", top: y + "px" });
+  document.body.append(el);
+  el.animate(
+    [
+      { transform: "translate(-50%,0)" },
+      {
+        transform:
+          "translate(" + (to.left - x) + "px," + (to.top - y) + "px) scale(.8)",
+        opacity: 0.2,
+      },
+    ],
+    { duration: 420, easing: "ease-in" },
+  ).onfinish = () => el.remove();
+}
+
 function home() {
   g = db.g;
   paused = false;
@@ -231,7 +491,12 @@ function home() {
   }
   let resume = !!g;
   render(
-    img("logo", "logo") +
+    '<div class="emblem" aria-hidden="true">' +
+      [2, 4, 0, 1, 1, 1, 3, 5, 2]
+        .map((n) => "<span>" + img(n) + "</span>")
+        .join("") +
+      "</div>" +
+      img("logo", "logo") +
       '<div class="badge">' +
       img(6) +
       "<div><small>" +
@@ -240,16 +505,22 @@ function home() {
       num(db.s.record) +
       "</div></div>" +
       (resume ? button("resume", "resume", "cta") : "") +
-      button("play", "play", resume ? "cta blue" : "cta") +
-      button("daily", "daily", "small dailyLink") +
+      button("play", "Classica|Classic", resume ? "cta blue" : "cta") +
+      '<div class="actions">' +
+      button("daily", "daily", "dailyLink") +
+      button("arcade", "Arcade", "dailyLink") +
+      "</div>" +
       "<nav>" +
       icon("stats", 8) +
+      button("progress", "Traguardi|Goals", "small") +
       icon("settings", 7) +
       "</nav>",
     "home",
   );
   bind({
     daily: dailyMenu,
+    arcade: arcadeMenu,
+    progress: progressMenu,
     resume: game,
     play: () =>
       resume
@@ -382,7 +653,9 @@ function over(sound = true) {
     "<h1>" +
       (g.date
         ? t(g.n === g.limit && g.lives ? "complete" : "done")
-        : "Game Over") +
+        : g.arcade
+          ? "Arcade · Game Over"
+          : "Game Over") +
       "</h1>" +
       (g.date ? "<small>" + dateLabel(g.date) + "</small>" : "") +
       (g.score > g.initial ? "<b>" + t("new") + "</b>" : "") +
@@ -390,6 +663,12 @@ function over(sound = true) {
       item("record", activeStats().record) +
       item("total", g.n) +
       ["wins", "best", "max"].map((k) => item(k, g[k])).join("") +
+      '<div class="summary">' +
+      item("Serie migliore|Best streak", g.longest || 0) +
+      item("triples", g.lines || 0) +
+      item("groups", g.groups || 0) +
+      item("Punti temi|Theme points", g.earned || 0) +
+      "</div>" +
       (g.bestSquare
         ? button("review", "Miglior quadrato|Best square", "small")
         : "") +
@@ -400,7 +679,7 @@ function over(sound = true) {
   );
   bind({
     share: scoreCard,
-    again: newGame,
+    again: g.arcade ? newArcade : newGame,
     menu: home,
     review: () => reviewSquare(g.bestSquare, () => over(false)),
   });
@@ -416,17 +695,27 @@ const symbols = [
   "Quadrato|Square",
   "Diamante|Diamond",
 ];
+const symbolName = (v) =>
+  v === wild
+    ? t("Jolly|Wild")
+    : t(symbols[v >= mark ? v - mark : v]) + (v >= mark ? " ×2" : "");
 const cell = (v, c = "") =>
   '<div class="cell ' +
   c +
   '">' +
-  (v == null ? "" : img(v).replace('alt=""', 'alt="' + t(symbols[v]) + '"')) +
+  (v == null
+    ? ""
+    : img(v >= mark ? v - mark : v).replace(
+        'alt=""',
+        'alt="' + symbolName(v) + '"',
+      ) + (v >= mark ? img(19, "double") : "")) +
   "</div>";
 const count = () => g.rows.filter(Boolean).length;
 const dest = () => config.order[count()];
 function lock(value) {
   busy = value;
   $("#pause").disabled = value;
+  all(".tool").forEach((b) => (b.disabled = value));
   if ($("#skip")) $("#skip").disabled = value;
 }
 function hint(k) {
@@ -439,6 +728,8 @@ function hearts() {
     .join("");
 }
 function game() {
+  armed = null;
+  first = null;
   paused = false;
   if (g.phase === "over") return over();
   render(
@@ -455,20 +746,25 @@ function game() {
       "</div>" +
       icon("pause", 14) +
       '</header><div class="tag">' +
+      "<span>" +
       squareLabel() +
+      '</span>' + (g.date ? '<div id="rounds"></div>' : '') + '<button id="speed"></button>' +
       '</div><div class="board"><div class="grid"></div></div><div class="hint" aria-live="polite"></div><div class="machine"><div class="grid"></div><button class="lever" aria-label="' +
       t("pull") +
       '">' +
       img(13) +
       img(12, "stick") +
       "</button></div>" +
-      (db.tutorial
-        ? '<div class="tutorial"><span></span>' +
-          button("skip", "skip", "small") +
-          "</div>"
-        : ""),
+      (g.arcade
+        ? '<div class="tools"></div>'
+        : db.tutorial
+          ? '<div class="tutorial"><span></span>' +
+            button("skip", "skip", "small") +
+            "</div>"
+          : ""),
     "play",
   );
+  trackDaily();
   bind({
     pause,
     skip: () => {
@@ -477,6 +773,13 @@ function game() {
       $(".tutorial").remove();
     },
   });
+  speedLabel();
+  $("#speed").onclick = () => {
+    db.p.fast = !db.p.fast;
+    save(db);
+    speedLabel();
+    fx("speed", 8);
+  };
   let lever = $(".lever"),
     y;
   lever.onpointerdown = (e) => {
@@ -516,14 +819,7 @@ function refresh() {
   let ready = g.phase === "ready";
   $(".lever").classList.toggle("live", ready);
   $(".lever").disabled = !ready;
-  $(".board .grid").innerHTML = range(9)
-    .map((i) =>
-      cell(
-        g.rows[Math.floor(i / 3)]?.[i % 3],
-        Math.floor(i / 3) === dest() ? "target" : "",
-      ),
-    )
-    .join("");
+  paintBoard();
   let matrix = g.reels || [1, 2, 0, 3, 0, 1, 2, 1, 3];
   $(".machine .grid").innerHTML = range(3)
     .map(
@@ -538,16 +834,18 @@ function refresh() {
   hint(ready ? "pull" : "choose");
   if ($(".tutorial"))
     $(".tutorial span").innerHTML =
-      (!count()
+      (ready && !count()
         ? '<span class="example">' + img(1).repeat(3) + "</span> "
         : "") +
-      t(
-        [
-          "3 in linea o 5 uguali|3 in line or 5 alike",
-          "Completa il quadrato|Fill the square",
-          "Senza combinazioni perdi una vita|No match costs a life",
-        ][Math.min(2, count())],
-      );
+      (!ready
+        ? t("Tieni premuto per vedere|Hold to preview")
+        : t(
+            [
+              "3 in linea o 5 uguali|3 in line or 5 alike",
+              "Completa il quadrato|Fill the square",
+              "Senza combinazioni perdi una vita|No match costs a life",
+            ][Math.min(2, count())],
+          ));
   if (!ready && g.phase === "choose")
     range(3).forEach((i) => {
       let b = document.createElement("button");
@@ -560,12 +858,104 @@ function refresh() {
         " " +
         matrix
           .slice(i * 3, i * 3 + 3)
-          .map((x) => t(symbols[x]))
+          .map(symbolName)
           .join(", ");
-      b.onclick = () => select(i);
+      connectRow(b, i);
       $(".machine .grid").append(b);
     });
+  toolsUI();
 }
+function paintBoard(row = -1) {
+  const d = dest(),
+    values = range(9).map((i) => g.rows[Math.floor(i / 3)]?.[i % 3] ?? null);
+  if (row >= 0) values.splice(d * 3, 3, ...g.reels.slice(row * 3, row * 3 + 3));
+  $(".board .grid").innerHTML = values
+    .map((v, i) =>
+      cell(
+        v,
+        Math.floor(i / 3) === d ? (row >= 0 ? "target preview" : "target") : "",
+      ),
+    )
+    .join("");
+  all(".row").forEach((el, i) => el.classList.toggle("chosen", i === row));
+  if (row < 0) return;
+  const result = scoreFor(
+    g,
+    values.map((v, i) => v ?? -10 - i),
+  );
+  const ids = new Set([...result.matches.flat(), ...result.group]);
+  all(".board .cell").forEach((el, i) =>
+    el.classList.toggle("hit", ids.has(i)),
+  );
+  result.matches.forEach(drawMatch);
+  hint(
+    t("Anteprima|Preview") +
+      (result.points ? "  ·  +" + num(result.points) : ""),
+  );
+}
+function connectRow(b, i) {
+  let timer,
+    held = false;
+  function preview() {
+    if (b.isConnected && !busy && g.phase === "choose") paintBoard(i);
+  }
+  function clear() {
+    clearTimeout(timer);
+    if (!busy && b.isConnected && b.classList.contains("chosen")) {
+      paintBoard();
+      hint("choose");
+    }
+  }
+  b.onpointerenter = (e) => {
+    if (e.pointerType === "mouse") preview();
+  };
+  b.onpointerleave = clear;
+  b.onpointerdown = (e) => {
+    if (!e.isPrimary || busy) return;
+    held = false;
+    if (e.pointerType === "mouse") return;
+    b.setPointerCapture(e.pointerId);
+    timer = setTimeout(() => {
+      held = true;
+      preview();
+      fx("preview", 10);
+    }, 270);
+  };
+  b.onpointerup = (e) => {
+    if (e.pointerType === "mouse") return;
+    const box = b.getBoundingClientRect();
+    if (
+      e.clientY < box.top ||
+      e.clientY > box.bottom ||
+      e.clientX < box.left ||
+      e.clientX > box.right
+    )
+      held = true;
+    clear();
+  };
+  b.onpointercancel = () => {
+    held = true;
+    clear();
+  };
+  b.oncontextmenu = (e) => e.preventDefault();
+  b.onfocus = () => {
+    if (b.matches(":focus-visible")) preview();
+  };
+  b.onblur = clear;
+  b.onclick = (e) => {
+    if (held && e.detail) {
+      held = false;
+      return;
+    }
+    clear();
+    select(i);
+  };
+}
+function speedLabel() {
+  $("#speed").textContent = t("Giro|Spin") + (db.p.fast ? " ×2" : " ×1");
+  $("#speed").setAttribute("aria-pressed", !!db.p.fast);
+}
+
 async function roll() {
   if (busy || !spin(g)) return;
   lock(true);
@@ -578,14 +968,15 @@ async function roll() {
     [0, -116, 15, -5, 0].map((a) => ({ transform: "rotateX(" + a + "deg)" })),
     560,
   );
-  await wait(db.p.reduce ? 40 : 135);
-  fx("roll");
-  await rollColumns(all(".col"), g.reels, db.p.reduce, cell);
+  await wait(db.p.reduce ? 35 : db.p.fast ? 55 : 100);
+  fx(db.p.fast || db.p.reduce ? "quick" : "roll");
+  await rollColumns(all(".col"), g.reels, db.p.reduce, cell, db.p.fast);
   refresh();
 }
 async function select(i) {
   let d = dest();
-  if (busy || !pick(g, i)) return;
+  if (!busy && g.phase === "choose") paintBoard();
+  if (busy || armed || !pick(g, i)) return;
   lock(true);
   save(db);
   fx("pick", 14);
@@ -620,12 +1011,12 @@ async function select(i) {
                 "px)",
             },
           ],
-          310,
-          j * 29,
+          245,
+          j * 20,
         );
         return ghost;
       });
-  await wait(db.p.reduce ? 65 : 366);
+  await wait(db.p.reduce ? 50 : 285);
   ghosts.forEach((el) => el.remove());
   fx("land", 12);
   refresh();
@@ -666,7 +1057,7 @@ function matchLabel(ids, r) {
   return t(direction) + "  +" + config.triple;
 }
 function reviewSquare(snapshot, back) {
-  const r = evaluate(snapshot.cells);
+  const r = snapshot.result || evaluate(snapshot.cells);
   const matches = [...r.matches];
   if (r.group.length) matches.push(r.group);
   let index = 0;
@@ -685,12 +1076,7 @@ function reviewSquare(snapshot, back) {
         : "") +
       "<b>" +
       (r.points
-        ? num(r.base) +
-          " × " +
-          r.mult +
-          " = +" +
-          num(r.points) +
-          (r.perfect ? t(" · +1 vita| · +1 life") : "")
+        ? formula(r) + (r.perfect ? t(" · +1 vita| · +1 life") : "")
         : t("loss")) +
       "</b>",
     { back, prev: () => show(-1), forward: () => show(1) },
@@ -712,8 +1098,12 @@ function reviewSquare(snapshot, back) {
 }
 async function resolveSquare() {
   lock(true);
+  const unpaid = g.phase === "full";
   settle(g, activeStats());
-  g.lastSquare = { n: g.n, cells: g.rows.flat() };
+  const unlocked = unpaid ? earn(db.progress, g) : [];
+  trackDaily();
+  g.resultCombo = g.result.combo || 1;
+  g.lastSquare = { n: g.n, cells: g.rows.flat(), result: g.result };
   if (g.result.points && g.result.points === g.max) g.bestSquare = g.lastSquare;
   save(db);
   let r = g.result,
@@ -738,7 +1128,7 @@ async function resolveSquare() {
       [0, -2, 2, -1, 1, 0].map((x) => ({ translate: x + "cqw" })),
       360,
     );
-    await wait(1050);
+    await wait(680);
   } else {
     fx("win", 30);
     let matches = [...r.matches];
@@ -747,7 +1137,8 @@ async function resolveSquare() {
       cells.forEach((c, i) => c.classList.toggle("hit", ids.includes(i)));
       const line = drawMatch(ids);
       hint(matchLabel(ids, r));
-      await wait(r.perfect ? 185 : 465);
+      fx(ids.length === 3 ? "line" : "group", 8);
+      await wait(r.perfect ? 155 : 370);
       line.remove();
     }
     cells.forEach((el, i) =>
@@ -768,9 +1159,16 @@ async function resolveSquare() {
       burst(board, 42, [asset(2), asset(3), asset(4), asset(5)]);
       await wait(1150);
     }
-    hint(num(r.base) + " × " + r.mult + "   =   +" + num(r.points));
+    if (r.combo > 1) {
+      hint("Combo ×" + r.combo);
+      animate($(".hint"), pop, 250);
+      fx("combo", 16 + r.combo * 2, 0.8 + r.combo * 0.06);
+      await wait(320);
+    }
+    hint(formula(r));
+    flyPoints(r.points);
     animate($(".hint"), pop, 360);
-    burst(board, r.mult * 4);
+    burst(board, r.mult * 3 + (r.combo || 1) * 2);
     let begin = performance.now();
     const scoreNode = $("#score");
     function tick(now) {
@@ -783,17 +1181,24 @@ async function resolveSquare() {
     if (r.record) {
       $("#record").innerHTML = "<small>" + t("new") + "</small>" + num(g.score);
       animate($("#record"), pop, 580);
+      burst($("#record"), 8);
       fx("record");
     }
-    await wait(1070);
+    await wait(r.perfect ? 1100 : 810);
+  }
+  if (unlocked.length) {
+    fx("unlock");
+    hint(t("Traguardo|Goal") + " · " + t(unlocked[0]));
+    await wait(700);
   }
   next(g);
   if (g.date) finishDaily(db.daily);
-  db.tutorial = false;
+  if (!g.arcade) db.tutorial = false;
   save(db);
   if (g.phase === "over") return over();
   if ($(".tutorial")) $(".tutorial").remove();
-  $(".tag").textContent = squareLabel();
+  trackDaily();
+  $(".tag span").textContent = squareLabel();
   $("#record").innerHTML =
     "<small>" + t("record") + "</small>" + num(activeStats().record);
   refresh();
@@ -813,9 +1218,18 @@ document.addEventListener("keydown", (event) => {
       event.preventDefault();
       $(".lever").click();
     } else if (g.phase === "choose" && /^[123]$/.test(event.key)) {
-      all(".row")[Number(event.key) - 1]?.click();
+      if (!armed) all(".row")[Number(event.key) - 1]?.click();
     }
   }
 });
 if (g?.phase === "over") over();
 else home();
+
+function trackDaily() {
+  if (!g.date) return;
+  $("#rounds").innerHTML = range(g.limit).map(i => {
+    const score = g.rounds[i];
+    const state = score == null ? (i + 1 === g.n ? "current" : "") : score ? "win" : "miss";
+    return '<b class="' + state + '">' + (score == null ? i + 1 : score ? '+' : '−') + '</b>';
+  }).join("");
+}

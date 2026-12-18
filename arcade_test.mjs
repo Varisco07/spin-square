@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import {arcadeRun,scoreFor,usePower,settle,spin,stop,start,stats,next,wild,mark} from "./engine.mjs";
+import {progress,equip,earn} from "./progress.mjs";
+const s=stats(),g=arcadeRun(12,s),p=progress(),classic=start(12,stats())
+assert(!usePower(g,'life'))
+spin(g);spin(classic);stop(g);stop(classic)
+assert.deepEqual(g.reels,classic.reels)
+assert(!usePower(classic,"wild",0))
+assert(usePower(g,"life"));assert.equal(g.lives,4)
+assert(usePower(g,"reroll"));assert(spin(g));stop(g)
+g.reels=[0,1,2,0,1,2,0,1,2]
+assert(usePower(g,"swap",0,1));assert.deepEqual(g.reels.slice(0,3),[1,0,2])
+assert(usePower(g,"wild",0));assert(!usePower(g,"double",0))
+assert(usePower(g,"double",1));assert.equal(g.reels[1],mark)
+for(const power of Object.keys(g.charges))assert(!usePower(g,power,1,2))
+assert.equal(scoreFor(g,[wild,mark,0,1,2,3,2,3,1]).points,200)
+assert.equal(scoreFor(g,[wild,1,1,1,1,1,1,1,1]).points,4800)
+for(const combo of [1,2,3,5,10,10]){
+ g.phase="full";g.rows=[[0,0,0],[1,2,3],[2,3,1]]
+ settle(g,s);earn(p,g);earn(p,g)
+ assert.equal(g.result.points,100*combo)
+ next(g)
+}
+assert.equal(p.balance,600);assert(!equip(p,1))
+g.phase="full";g.rows=[[0,1,2],[1,2,3],[3,0,1]];settle(g,s)
+assert.equal(g.streak,0);assert.equal(g.lives,3)
+p.balance=3000;assert(equip(p,1));assert(equip(p,0));assert(equip(p,1));assert.equal(p.balance,500)
+console.log("Arcade, combo, progress OK")

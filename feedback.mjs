@@ -47,15 +47,23 @@ const sounds = {
   record: [988, 1175, 1480, 1976],
   loss: [330, 247, 165],
   over: [392, 330, 262, 196, 131],
+  quick: [320, 410, 510],
+  preview: [720],
+  speed: [392, 784],
+  power: [523, 784, 1047],
+  unlock: [659, 988, 1319],
+  combo: [880, 1108, 1319, 1760],
+  line: [660, 990],
+  group: [494, 659, 988],
   tap: [550],
 };
-export function fx(name, ms = 0) {
+export function fx(name, ms = 0, pitch = 1) {
   if (document.hidden) return;
   if (prefs?.vibe && ms) navigator.vibrate?.(ms);
   if (prefs?.sound)
     sounds[name].forEach((hz, i) =>
       tone(
-        hz,
+        hz * pitch,
         i * (name === "over" ? 0.16 : 0.076),
         name === "roll" ? 0.065 : 0.32,
         name === "roll" ? 0.05 : 0.13,

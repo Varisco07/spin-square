@@ -63,7 +63,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     p.tap('#back')
     p.tap('#resume')
     fixture([[0,1,0],[1,1,1],[2,1,3]], 1)
-    p.wait_for_function("document.querySelector('.tag')?.textContent.endsWith('2')")
+    p.wait_for_function("document.querySelector('.tag span')?.textContent.endsWith('2')")
     p.tap('#pause')
     p.tap('#review')
     assert "1200" in p.inner_text("body").replace(".", ""), p.inner_text("body")
