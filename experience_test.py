@@ -36,7 +36,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     for _ in range(3):
         p.tap('.lever')
         p.tap('.row')
-    p.wait_for_function("document.querySelector('#speed')?.textContent.includes('Salta')")
+    p.locator("#speed",has_text="Salta").wait_for()
     p.tap('#speed')
     p.wait_for_selector('#resume')
     assert state()==before

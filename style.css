@@ -1062,3 +1062,68 @@ footer {
   font-size: 3.3cqw;
   text-align: center;
 }
+
+article {
+  width: 100%;
+  font-size: clamp(15px, 4.4cqw, 20px);
+  line-height: 1.45;
+}
+article h2 {
+  font-size: 1.12em;
+  color: var(--accent);
+  margin: 0.8em 0 0.25em;
+}
+article a {
+  text-decoration: underline;
+  color: var(--accent);
+}
+#intro {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  pointer-events: none;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 3vh;
+  background: radial-gradient(ellipse at center, #241354, #060627 66%);
+  animation: reveal 0.26s ease-in 0.59s both;
+}
+#intro img {
+  width: min(69vw, 40vh, 380px);
+  animation: assemble 0.54s cubic-bezier(0.2, 0.8, 0.25, 1.22) both;
+}
+#intro div {
+  display: flex;
+  gap: 1.5vh;
+}
+#intro div img {
+  width: min(9vw, 5vh);
+  animation-delay: 0.08s;
+}
+#intro div img:nth-child(2) {
+  animation-delay: 0.15s;
+}
+#intro div img:last-child {
+  animation-delay: 0.22s;
+}
+@keyframes assemble {
+  from {
+    opacity: 0;
+    transform: translateY(25%) scale(0.6);
+  }
+}
+@keyframes reveal {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.reduce #intro {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #intro {
+    display: none;
+  }
+}

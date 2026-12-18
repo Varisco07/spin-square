@@ -2,7 +2,7 @@
 
 Apri SpinSquare.html in un browser moderno con JavaScript e memoria locale abilitati. Tutte le risorse sono incorporate. Per conservare i dati usa lo stesso profilo e percorso. Alcuni visualizzatori di file mobili non eseguono JavaScript e i browser possono limitare la memoria locale per i file aperti direttamente.
 
-Dalla cartella game, con Node 22 o successivo, esegui `node build.mjs` per ricostruire il file nella cartella superiore. `node test.mjs` esegue le verifiche di logica e le simulazioni. Per il test browser copia il file ricostruito in una cartella di prova come index.html e servi quella cartella con `python -m http.server 8081 --bind 127.0.0.1`. Esegui `python browser_test.py` con Playwright e Chromium in /usr/bin/chromium. Il test usa un profilo temporaneo.
+Dalla cartella game, con Node 22 o successivo, installa le dipendenze di compilazione con `npm ci`, poi esegui `node build.mjs` per ricostruire il file nella cartella superiore. `node test.mjs` esegue le verifiche di logica e le simulazioni. Per il test browser copia il file ricostruito in una cartella di prova come index.html e servi quella cartella con `python -m http.server 8081 --bind 127.0.0.1`. Esegui `python browser_test.py` con Playwright e Chromium in /usr/bin/chromium. Il test usa un profilo temporaneo.
 
 Il motore in engine.mjs contiene config, generatore Mulberry32, valutazione e transizioni. start(seed, stats()) riproduce le estrazioni con lo stesso ordine delle mosse. Il salvataggio contiene stato e seed. Le animazioni interrotte ripartono dal risultato logico già registrato. La partita più lunga si misura in quadrati, la miglior combinazione in numero di configurazioni simultanee. Il tutorial usa un quadrato di prova indipendente. Il reset cancella solo la chiave del gioco.
 
@@ -35,7 +35,7 @@ Dopo il primo quadrato, apri Pausa e Ultimo quadrato per esaminarlo. A fine part
 
 ## Aggiornamenti e verifica
 
-Esegui `node build.mjs` dopo ogni modifica ai file dell’app e includi `cache-list.js` nel commit. La versione della cache dipende dal contenuto dei file. Il service worker attende la chiusura delle schede precedenti per attivare l’aggiornamento. Cancella solo le cache di Spin Square nel suo ambito. Il file HTML autonomo non necessita di service worker.
+Esegui `node build.mjs` dopo ogni modifica ai file dell’app e includi `index.html`, `privacy.html`, `game.min.js`, `game.min.css` e `cache-list.js` nel commit. La versione della cache dipende dal contenuto dei file. Il service worker attende la chiusura delle schede precedenti per attivare l’aggiornamento. Cancella solo le cache di Spin Square nel suo ambito. Il file HTML autonomo non necessita di service worker.
 
 `python offline_test.py` avvia un server locale temporaneo, verifica il primo caricamento online, chiude la scheda e ne apre una senza rete. Copre anche un esempio da 1.200 punti, il riepilogo, i comandi da tastiera, la leva a sinistra e un salvataggio più recente in un’altra scheda. Richiede Playwright e Chromium in /usr/bin/chromium.
 
@@ -72,3 +72,9 @@ Usa Impostazioni → Esporta per conservare un file JSON con partite, preferenze
 Esegui `python experience_test.py` per il tutorial, il salto degli effetti, il backup e il menu con una partita salvata.
 
 © 2026 Varisco Nicoló. Tutti i diritti riservati. [Note sul copyright](COPYRIGHT.txt)
+
+## Distribuzione
+
+Modifica `template.html` e i sorgenti, poi ricostruisci. Esbuild compatta JavaScript e CSS senza generare mappe. Il browser verifica gli hash SHA-384 degli script e dello stile. La Content Security Policy esclude script esterni e valutazione dinamica. Queste misure non rendono segreti i file pubblici e non certificano i punteggi locali.
+
+Il testo in `privacy.mjs` alimenta sia la schermata Privacy sia la pagina autonoma. Esegui `python release_test.py` per verificare le due lingue, la cache offline e l'avvio con movimento ridotto.

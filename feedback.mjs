@@ -81,7 +81,11 @@ export function burst(el, n, crystals = []) {
   for (let i = 0; i < n; i++) {
     let star = new Image();
     star.src =
-      crystals.length && i % 3 ? crystals[i % crystals.length] : "a/17.webp";
+      crystals.length && i % 3
+        ? crystals[i % crystals.length]
+        : typeof EMBEDDED === "undefined"
+          ? "a/17.webp"
+          : EMBEDDED["a/17.webp"];
     star.className = "spark";
     el.append(star);
     let angle = i * 2.4,

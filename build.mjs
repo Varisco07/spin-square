@@ -4,29 +4,15 @@ import {
   readdirSync,
 } from "node:fs";
 import { createHash } from "node:crypto";
+import { buildSync, transformSync } from "esbuild";
+import { privacyText } from "./privacy.mjs";
 const file = (p) => read(p, "utf8");
-const modules = [
-  "engine",
-  "progress",
-  "daily",
-  "card",
-  "storage",
-  "feedback",
-  "locale",
-  "reels",
-  "app",
-];
-let code = modules
-  .map((k) =>
-    file(k + ".mjs")
-      .replace(/^import [^;]*?from ["'][^"']+["'];?/gm, "")
-      .replace(/export /g, ""),
-  )
-  .join("\n");
-let assets = Object.fromEntries(
+const assets = Object.fromEntries(
   readdirSync("a")
-    .filter((x) => !/^(9|10|11|15|16|bg)\.webp$/.test(x))
-    .filter((x) => x.endsWith(".webp") || x.endsWith(".woff2"))
+    .sort()
+    .filter(
+      (x) => !/^(9|10|11|15|16|bg)\.webp$/.test(x) && /\.(webp|woff2)$/.test(x),
+    )
     .map((x) => [
       "a/" + x,
       "data:" +
@@ -35,41 +21,76 @@ let assets = Object.fromEntries(
         read("a/" + x).toString("base64"),
     ]),
 );
-let html = file("index.html")
+const bundle = (embedded = false) =>
+  buildSync({
+    entryPoints: ["app.mjs"],
+    bundle: true,
+    format: "iife",
+    write: false,
+    target: "es2020",
+    minify: true,
+    legalComments: "none",
+    define: { EMBEDDED: embedded ? JSON.stringify(assets) : "undefined" },
+    banner: { js: "/*! © 2026 Varisco Nicoló */" },
+  }).outputFiles[0].text.trim();
+const digest = (data) =>
+  "sha384-" + createHash("sha384").update(data).digest("base64");
+const css = transformSync(file("style.css"), {
+  loader: "css",
+  minify: true,
+  target: "safari15",
+}).code;
+write("game.min.css", css);
+write("game.min.js", bundle());
+const template = file("template.html");
+function secure(html, scripts) {
+  const csp =
+    "default-src 'none'; script-src " +
+    scripts +
+    "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
+  return html
+    .replace(
+      '<meta name="author"',
+      '<meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="' +
+        csp +
+        '">\n  <meta name="author"',
+    )
+    .replace('<meta charset="utf-8" />', "");
+}
+let site = template
+  .replace("app.mjs", "game.min.js")
+  .replace("style.css", "game.min.css");
+for (const path of ["install.js", "game.min.js", "game.min.css"]) {
+  site = site.replace(
+    '"' + path + '"',
+    '"' + path + '" integrity="' + digest(read(path)) + '"',
+  );
+}
+write("index.html", secure(site, "'self'"));
+const inline = bundle(true).replace(/<\/script/gi, "<\\/script");
+const offline = template
   .replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>/g, "")
   .replace('<script defer src="install.js"></script>', "")
-  .replace(
-    /<link[^>]*stylesheet[^>]*>/,
-    "<style>" + file("style.css") + "</style>",
-  )
-  .replace(/a\/[\w.-]+\.(?:webp|woff2)/g, (m) => assets[m]);
-code = code
-  .replace(
-    /const asset =?[^;]+;|const asset=[^\n]+/,
-    'const asset=i=>assets["a/"+i+".webp"];',
-  )
-  .replace(/["']a\/17.webp["']/g, 'assets["a/17.webp"]');
+  .replace(/<link[^>]*stylesheet[^>]*>/, () => "<style>" + css + "</style>")
+  .replace(/a\/[\w.-]+\.(?:webp|woff2)/g, (m) => assets[m])
+  .replace(/<script[^>]*><\/script>/, () => "<script>" + inline + "</script>");
+write("../SpinSquare.html", secure(offline, "'" + digest(inline) + "'"));
 write(
-  "../SpinSquare.html",
-  html.replace(
-    /<script[^>]*><\/script>/,
-    () =>
-      '<script type="module">const assets=' +
-      JSON.stringify(assets) +
-      ";\n" +
-      code +
-      "</script>",
-  ),
+  "privacy.html",
+  `<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><link rel="icon" href="a/favicon.webp"><title>Privacy · Spin Square</title><style>body{background:#060627;color:white;font:18px/1.55 system-ui;max-width:42rem;margin:auto;padding:2rem}a,h2{color:#69edff}h2{font-size:1.2em}</style><a href="./">Spin Square</a> · <a href="#english">English</a><h1>Privacy · Spin Square</h1>${privacyText(0)}<section id="english" lang="en"><h1>Privacy · English</h1>${privacyText(1)}</section></html>`,
 );
 const resources = [
   "index.html",
-  "style.css",
+  "game.min.css",
+  "game.min.js",
   "install.js",
   "manifest.webmanifest",
-  ...modules.map((m) => m + ".mjs"),
+  "privacy.html",
   ...Object.keys(assets),
+  "a/icon-180.png",
   "a/icon-192.png",
   "a/icon-512.png",
+  "a/maskable.png",
 ];
 const hash = createHash("sha256");
 for (const path of [...resources, "sw.js"])

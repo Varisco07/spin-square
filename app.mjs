@@ -1,3 +1,4 @@
+import { privacyText } from "./privacy.mjs";
 import { goals, earn, equip, themes } from "./progress.mjs";
 import { today, openDaily, finishDaily } from "./daily.mjs";
 import { makeCard } from "./card.mjs";
@@ -30,7 +31,10 @@ let db = load(),
   busy = false;
 const t = (k) => translate(k, db.p.lang),
   num = (n) => n.toLocaleString(db.p.lang ? "en-US" : "it-IT");
-const asset = (i) => "a/" + i + ".webp";
+const asset = (i) =>
+  typeof EMBEDDED === "undefined"
+    ? "a/" + i + ".webp"
+    : EMBEDDED["a/" + i + ".webp"];
 const img = (i, c = "") =>
   '<img alt="" class="' + c + '" src="' + asset(i) + '">';
 const button = (id, key = id, c = "cta blue") =>
@@ -724,11 +728,18 @@ function settings() {
       button("exportData", "Esporta|Export", "small") +
       button("importData", "Importa|Import", "small") +
       "</div>" +
+      button("privacy", "Privacy", "small") +
       button("reset", "reset", "small") +
-      '<div id="offlineInfo" role="status"></div><footer>© 2026 Varisco Nicoló · ' + t("Tutti i diritti riservati.|All rights reserved.") + "</footer>",
+      '<div id="offlineInfo" role="status"></div><footer>© 2026 Varisco Nicoló · ' +
+      t("Tutti i diritti riservati.|All rights reserved.") +
+      "</footer>",
     {
       ...actions,
       rules,
+      privacy: () =>
+        panel("Privacy", "<article>" + privacyText(db.p.lang) + "</article>", {
+          back: settings,
+        }),
       tutorial: training,
       exportData: () => {
         const a = document.createElement("a");
@@ -1558,3 +1569,17 @@ document.addEventListener(
   },
   { passive: false, capture: true },
 );
+
+const intro = document.getElementById("intro");
+if (intro) {
+  const dismiss = () => intro.remove();
+  intro.addEventListener("animationend", (e) => {
+    if (e.target === intro) dismiss();
+  });
+  window.addEventListener("pointerdown", dismiss, {
+    once: true,
+    capture: true,
+  });
+  window.addEventListener("keydown", dismiss, { once: true, capture: true });
+  setTimeout(dismiss, 1100);
+}
