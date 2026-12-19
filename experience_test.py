@@ -54,7 +54,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     p.wait_for_selector("#play")
     assert not p.locator("#skip").count()
     def check_home():
-        assert p.locator('.home button').count()==2
+        assert p.locator('.home button').count()==5
         assert p.locator('.home .mode').count()==2
         assert p.evaluate("Array.from(document.querySelectorAll('.mode')).every((b,i,a)=>!i || b.offsetTop >= a[i-1].offsetTop+a[i-1].offsetHeight)")
     check_home()
@@ -75,8 +75,12 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     assert state()==before
     p.tap('#resume')
     p.tap('#pause')
+    p.tap('#menu')
     p.tap('#palette')
+    assert p.locator('.styleCard').count() == 5
     p.tap('#back')
+    p.tap('#resume')
+    p.tap('#pause')
     p.tap('#restart')
     p.tap('#back')
     assert state()==before

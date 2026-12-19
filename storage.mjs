@@ -1,4 +1,4 @@
-import { progress } from "./progress.mjs";
+import { progress, themes } from "./progress.mjs";
 import { dailyState } from "./daily.mjs";
 import { stats } from "./engine.mjs";
 const key = "spin-square-v1";
@@ -50,7 +50,7 @@ export function load() {
     if (!data.daily?.s) delete data.daily;
     if (
       !data.progress?.owned?.includes?.(data.progress.theme) ||
-      ![0, 1, 2, 3].includes(data.progress.theme)
+      !Number.isInteger(data.progress.theme) || !themes[data.progress.theme]
     )
       delete data.progress;
     return {
@@ -149,7 +149,7 @@ export function readBackup(text) {
       nat(pr.theme) &&
       Array.isArray(pr.owned) &&
       pr.owned.includes(pr.theme) &&
-      pr.owned.every((i) => nat(i) && i < 4) &&
+      pr.owned.every((i) => nat(i) && i < themes.length) &&
       pr.values?.constructor === Object,
   );
   check(

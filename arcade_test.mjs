@@ -27,3 +27,28 @@ g.phase="full";g.rows=[[0,1,2],[1,2,3],[3,0,1]];settle(g,s)
 assert.equal(g.streak,0);assert.equal(g.lives,3)
 p.balance=3000;assert(equip(p,1));assert(equip(p,0));assert(equip(p,1));assert.equal(p.balance,500)
 console.log("Arcade, combo, progress OK")
+
+// Candy uses scored lines, including a wild and a doubled symbol.
+for (const [rows, unlock] of [
+  [[[0,0,0],[1,1,1],[2,2,2]], true],
+  [[[6,6,6],[6,6,6],[6,6,6]], true],
+  [[[wild,0,0],[1,mark+1,1],[2,2,2]], true],
+  [[[0,1,2],[0,1,2],[0,1,2]], false],
+  [[[0,0,0],[1,1,1],[2,3,2]], false],
+]) {
+  const state = progress(), score = stats(), run = arcadeRun(10, score);
+  state.balance = 999999;
+  assert(!equip(state, 4));
+  Object.assign(run, {rows, phase:"full"});
+  settle(run, score);
+  earn(state, run);
+  assert.equal(state.theme, unlock ? 4 : 0);
+  assert.equal(state.owned.includes(4), unlock);
+  assert.deepEqual(earn(state, run), []);
+  if (unlock) {
+    assert(equip(state, 0));
+    assert(equip(state, 4));
+  }
+}
+assert.equal(g.bestCombo, 10);
+console.log("Candy unlocks and peak combo OK")

@@ -1125,7 +1125,7 @@ article a {
   border: 1px solid var(--rim);
   border-radius: 3cqw;
   background: linear-gradient(var(--tile), var(--ink));
-  font-size: 3.85cqw;
+  font-size: 4.05cqw;
   line-height: 1;
   box-shadow: 0 0.6cqw 1.4cqw #0006;
 }
@@ -1303,3 +1303,73 @@ body:not(.reduce) [data-cue="pull"] .live .stick {
     outline-style: solid;
   }
 }
+
+/* Automatic lever and Candy cabinet */
+.tag {gap:1cqw}
+.tag span {line-height:1.04}
+
+.machine .lever {top:0; height:79%;width:16%;left:84%}
+.left .machine .lever {left:0}
+.machine .lever img {width:113%;left:-6.5%;bottom:8%}
+.machine .lever .stick {width:90%;left:5%;bottom:16%}
+#autoSpin {
+  position:absolute;right:0;bottom:0;width:14.5%;height:20%;
+  padding:0;display:grid;place-content:center;gap:.22em;
+  border-radius:1em;font-size:3cqw;line-height:1;
+  background:var(--glass);color:white;border:1px solid #c09bfa;
+  box-shadow:var(--edge);
+}
+.left #autoSpin {left:0;right:auto}
+#autoSpin::before {content:"↻";font:700 1.65em/.85 sans-serif;color:var(--accent)}
+#autoSpin[aria-pressed=true] {
+  background:var(--accent);color:var(--ink);border-color:white;
+  box-shadow:0 0 .85em color-mix(in srgb,var(--accent),transparent 40%)
+}
+#autoSpin[aria-pressed=true]::before {content:"Ⅱ";color:inherit;font-size:1.45em}
+@media (min-aspect-ratio:6/5) and (max-height:550px) {
+  #autoSpin {font-size:1.65cqw}
+}
+.report {width:92%;background:var(--tile);padding:3cqw;border:1px solid var(--rim);border-radius:5cqw}
+.report .item:first-child {flex-direction:column;justify-content:center;padding-bottom:3cqw;border-bottom:1px solid var(--rim)}
+.report .item:first-child b {font-size:10.6cqw;line-height:1;color:var(--accent)}
+.report .item:last-child {margin-top:2cqw}
+.report .item:last-child b {color:#ffd363;font-size:6cqw}
+body.candy::before {background:radial-gradient(ellipse at 50% 40%,#8d285a,transparent 58%),repeating-linear-gradient(135deg,#3b113b 0 25px,#331035 25px 50px)}
+.candy .board,.candy .machine .grid {
+  background:#39102e; border-color:#ffb8cb;
+  box-shadow:0 0 0 .65cqw #f34985,0 0 0 1.15cqw #ffd392,0 1.2cqw 5cqw #ff649950
+}
+.candy .cell img {filter:drop-shadow(0 .6cqw .25cqw #21051488)}
+.candy .board .target:not(.hit) {background:#803962;border-color:#ffe191}
+.candy .machine .cell {border-color:#39102e}
+.candy .hint {color:#ffebbe;text-shadow:0 .4cqw 1cqw #671136}
+
+.bestSquare {margin:0;display:grid;justify-items:center;gap:2.6cqw;padding:1.2cqw 0 2cqw}
+.bestSquare figcaption {font-size:4.7cqw}
+.bestSquare b {color:var(--accent)}
+.panel .bestSquare .board {width:min(48cqw,26dvh);height:auto;aspect-ratio:1}
+.bestSquare .board .cell {margin:.42cqw;border-radius:1.7cqw}
+.bestSquare .board .cell:not(.hit) img {opacity:.55}
+.bestSquare .board .hit {outline-width:.5cqw}
+#score {font-size:1.06em}
+.home {gap:2.5cqw;max-height:99cqh;overflow:auto}
+.home>* {flex-shrink:0}
+.home .logo {width:57%}
+.home .emblem {grid-template-columns:repeat(3,10cqw)}
+.home #palette,.homeLinks {display:flex;align-items:center;width:81%}
+.home #palette {border:1px solid var(--rim);border-radius:4cqw;padding:2cqw 4cqw;gap:3cqw;text-align:left;background:linear-gradient(115deg,var(--wash),var(--tile));font-size:5cqw;line-height:1.04}
+#palette img {width:9cqw}
+#palette small {display:block;font-size:3.2cqw;color:var(--accent);text-transform:none;letter-spacing:0;margin-top:.7cqw}
+.swatches {display:flex;gap:1cqw;margin-left:auto}
+.swatches i {width:5.7cqw;height:5.7cqw;border-radius:50%;border:1px solid #fff4}
+.swatches .active {outline:1.5px solid white;outline-offset:1px}
+.homeLinks {justify-content:center;gap:5cqw}
+.homeLinks button {padding:2cqw;color:#e3defb;font-size:4cqw}
+.pauseSettings {display:flex;align-items:center;gap:2cqw}
+.pauseSettings img {width:6cqw}
+.styleCard {display:flex;align-items:center;width:100%;gap:4cqw;border:2px solid var(--edge);background:linear-gradient(115deg,var(--glow),var(--base));padding:3cqw;border-radius:4cqw;text-align:left;font-size:5.4cqw;line-height:1.15}
+.styleCard[aria-pressed=true] {border-color:var(--tint)}
+.styleCard:disabled {opacity:1}
+.styleCard b {display:block;color:var(--tint);font-size:3.9cqw;margin-top:1cqw}
+.sample {display:flex;gap:.7cqw;padding:1cqw;border-radius:2cqw;background:var(--base);box-shadow:0 0 0 .4cqw var(--tint),0 0 2cqw var(--edge)}
+.sample img {width:10cqw;height:11cqw;background:var(--sample);border-radius:1.6cqw;padding:.7cqw}

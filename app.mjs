@@ -1,5 +1,6 @@
 import { privacyText } from "./privacy.mjs";
-import { goals, earn, equip, themes } from "./progress.mjs";
+import { sweets } from "./candy.mjs";
+import { goals, earn, equip, themes, candyTheme } from "./progress.mjs";
 import { today, openDaily, finishDaily } from "./daily.mjs";
 import { makeCard } from "./card.mjs";
 import { rollColumns } from "./reels.mjs";
@@ -51,7 +52,9 @@ const icon = (id, i, label = id) =>
   "</button>";
 const item = (k, v) =>
   '<div class="item">' + t(k) + "<b>" + num(v) + "</b></div>";
+const candyActive = () => !practice && db.progress.theme === candyTheme;
 function render(content, c = "panel") {
+  clearTimeout(autoTimer);
   if (releaseCard) {
     releaseCard();
     releaseCard = null;
@@ -64,9 +67,10 @@ function render(content, c = "panel") {
   );
   document.body.style.setProperty(
     "--pink",
-    ["#ff37bc", "#ff7256", "#31caff", "#ae78ff"][db.progress.theme],
+    ["#ff37bc", "#ff7256", "#31caff", "#ae78ff", "#ff78ac"][db.progress.theme],
   );
   document.body.classList.toggle("custom", !!db.progress.theme);
+  document.body.classList.toggle("candy", candyActive());
   document.documentElement.lang = db.p.lang ? "en" : "it";
   document.body.classList.toggle("reduce", !!db.p.reduce);
   document.body.classList.toggle("left", !!db.p.left);
@@ -192,10 +196,15 @@ function dailyMenu() {
   );
 }
 let releaseCard;
+function bestCombo() {
+  if (!g.arcade) return Math.min(config.cap, g.best || 0);
+  return g.bestCombo ?? (g.longest ? config.combo[Math.min(g.longest - 1, config.combo.length - 1)] : 0);
+}
+const comboLabel = "Miglior combo|Best combo";
 async function scoreCard() {
   const daily = !!g.date;
   const title = daily ? t("daily") + " · " + dateLabel(g.date) : "Arcade";
-  const summary = t("wins") + "  " + g.wins + " / " + g.n;
+  const summary = t(comboLabel) + "  ×" + bestCombo();
   const rounds = daily
     ? Array.from({ length: g.limit }, (_, i) => g.rounds[i] ?? null)
     : null;
@@ -326,41 +335,31 @@ function progressMenu() {
         );
       })
       .join("") + button("themes", "Temi|Themes"),
-    { themes: themeMenu },
+    { themes: () => themeMenu(progressMenu) },
   );
 }
-function themeMenu(returnTo = progressMenu) {
+function themeMenu(returnTo = home) {
   const pr = db.progress;
   panel(
-    "Temi|Themes",
+    "Stili|Styles",
     item("Punti disponibili|Available points", pr.balance) +
-      "<p>" +
-      t(
-        "I punti dei quadrati, prima dei bonus Arcade, si accumulano qui. Sbloccare un tema non modifica il tuo record.|Square scores before Arcade bonuses accumulate here. Unlocking a theme leaves your record intact.",
-      ) +
-      "</p>" +
-      themes
-        .map(
-          ([name, price, ink, tile, rim, accent], i) =>
-            '<button class="item theme" id="theme' +
-            i +
-            '" style="background:' +
-            tile +
-            '" ' +
-            (!pr.owned.includes(i) && pr.balance < price ? "disabled" : "") +
-            ">" +
-            name +
-            '<b style="color:' +
-            accent +
-            '">' +
-            (pr.theme === i
-              ? t("Attivo|Active")
-              : pr.owned.includes(i)
-                ? t("Usa|Use")
-                : num(price) + " pt") +
-            "</b></button>",
-        )
-        .join(""),
+      themes.map(([name, price, ink, tile, rim, accent, wash], i) => {
+        const owned = pr.owned.includes(i);
+        const locked = !owned && (price === null || pr.balance < price);
+        const label = pr.theme === i ? t("✓ Attivo|✓ Active")
+          : owned ? t("Usa|Use")
+          : price === null ? t("9 uguali o 3 tris orizzontali|9 alike or 3 horizontal lines")
+          : num(price) + " pt";
+        const icons = i === candyTheme
+          ? candyImages.slice(0,3).map(src => '<img alt="" src="' + src + '">').join("")
+          : [0,1,2].map(n => img(n)).join("");
+        return '<button class="styleCard" id="theme' + i +
+          '" aria-pressed="' + (pr.theme === i) +
+          '" style="--sample:' + tile + ';--tint:' + accent + ';--base:' + ink +
+          ';--glow:' + wash + ';--edge:' + rim + '"' + (locked ? " disabled" : "") +
+          '><span class="sample">' + icons + '</span><span>' + name +
+          '<b>' + label + '</b></span></button>';
+      }).join("") + '<small>' + t("I quadrati a punti sbloccano nuovi stili.|Score on squares to unlock styles.") + '</small>',
     { back: returnTo },
   );
   themes.forEach(([name, price], i) => {
@@ -602,7 +601,7 @@ function home() {
   render(
     '<div class="emblem" aria-hidden="true">' +
       [2, 4, 0, 1, 1, 1, 3, 5, 2]
-        .map((n) => "<span>" + img(n) + "</span>")
+        .map((n) => "<span>" + symbolImage(n) + "</span>")
         .join("") +
       "</div>" +
       img("logo", "logo") +
@@ -615,10 +614,18 @@ function home() {
       '</div></div><div class="modes">' +
       modeButton(resume ? "resume" : "play", "Arcade", 29, g, "cta") +
       modeButton("daily", "daily", 28, db.daily.g) +
-      "</div><footer>© 2026 Varisco Nicoló</footer>",
+      '</div><button id="palette">' + img(30) + '<span>' +
+      t("Stili|Styles") + '<small>' + themes[db.progress.theme][0] +
+      '</small></span><span class="swatches">' +
+      themes.map(([, , , , , accent, wash], i) =>
+        '<i class="' + (i === db.progress.theme ? 'active' : '') +
+        '" style="background:linear-gradient(135deg,' + accent + ' 45%,' + wash + ' 46%)"></i>').join("") +
+      '</span>›</button><div class="homeLinks">' +
+      button("stats","stats","") + button("progress","Traguardi|Goals","") +
+      '</div><footer>© 2026 Varisco Nicoló</footer>',
     "home",
   );
-  bind({ daily: dailyMenu, resume: game, play: newArcade });
+  bind({ daily: dailyMenu, resume: game, play: newArcade, palette: () => themeMenu(home), stats: () => showStats(0), progress: progressMenu });
 }
 function showStats(index) {
   const sources = [db.arcade, db.daily],
@@ -630,8 +637,10 @@ function showStats(index) {
       "</div>" +
       Object.entries(sources[index].s)
         .map(([k, v]) => item(k, v))
-        .join(""),
+        .join("") +
+      (sources[index].g?.lastSquare ? button("review", "Ultimo quadrato|Last square", "small") : ""),
     {
+      review: () => reviewSquare(sources[index].g.lastSquare, () => showStats(index)),
       stat0: () => showStats(0),
       stat1: () => showStats(1),
     },
@@ -749,8 +758,8 @@ function rules() {
   panel(
     "rules",
     ["guide", "values", "points", "combo"]
-      .map((k) => "<p>" + t(k) + "</p>")
-      .join("") + button("example", "Vedi esempio|View example", "small"),
+      .map((k) => "<p>" + (k === "values" && candyActive() ? t("Tris di 7 = 500 punti. Tris di ciambelle = 300. Cupcake e cioccolato entrano ai quadrati 5 e 11.|Sevens score 500 and donuts 300. Cupcakes and chocolate appear at squares 5 and 11.") : t(k)) + "</p>")
+      .join("") + "<p>" + t("Auto Spin aziona solo la leva. Scegli tu la riga. Fai 9 uguali o 3 tris orizzontali nello stesso quadrato per attivare Candy.|Auto Spin pulls the lever. You pick the row. Get 9 alike or 3 horizontal lines in one square to activate Candy.") + "</p>" + button("example", "Vedi esempio|View example", "small"),
     {
       back: settings,
       example: () =>
@@ -778,33 +787,17 @@ window.addEventListener("offline-ready", () => {
 });
 function pause() {
   paused = true;
-  const shortcut = (id, index, label = id) =>
-    '<button id="' + id + '">' + img(index) + t(label) + "</button>";
   render(
-    "<h1>" +
-      t(g.date ? "daily" : "pause") +
-      "</h1>" +
+    "<h1>" + t(g.date ? "daily" : "pause") + "</h1>" +
       item("score", g.score) +
-      item("record", activeStats().record) +
       button("resume", "resume", "cta") +
-      "<nav>" +
-      shortcut("settings", 7) +
-      shortcut("stats", 8) +
-      shortcut("palette", 30, "Temi|Themes") +
-      shortcut("progress", 6, "Traguardi|Goals") +
-      "</nav>" +
-      (g.lastSquare
-        ? button("review", "Ultimo quadrato|Last square", "small")
-        : "") +
+      '<button class="small pauseSettings" id="settings">' + img(7) + t("settings") + '</button>' +
       (g.arcade ? button("restart", "Nuova partita|New game", "small") : "") +
       button("menu"),
   );
   bind({
     resume: game,
     settings,
-    stats: () => showStats(g.date ? 1 : 0),
-    palette: () => themeMenu(pause),
-    progress: progressMenu,
     restart: () =>
       panel(
         "Nuova partita?|New game?",
@@ -813,8 +806,20 @@ function pause() {
         { yes: newArcade },
       ),
     menu: home,
-    review: () => reviewSquare(g.lastSquare, pause),
   });
+}
+function bestSquareReport(square) {
+  if (!square) return "";
+  const result = square.result || evaluate(square.cells);
+  const hits = new Set([...result.matches.flat(), ...result.group]);
+  return (
+    '<figure class="bestSquare"><figcaption>' +
+    t("Miglior quadrato|Best square") + " · " +
+    "<b>" + num(result.points) + " pt</b></figcaption>" +
+    '<div class="board"><div class="grid">' +
+    square.cells.map((v, i) => cell(v, hits.has(i) ? "hit" : "")).join("") +
+    "</div></div></figure>"
+  );
 }
 function over(sound = true) {
   busy = false;
@@ -829,19 +834,11 @@ function over(sound = true) {
       "</h1>" +
       (g.date ? "<small>" + dateLabel(g.date) + "</small>" : "") +
       (g.score > g.initial ? "<b>" + t("new") + "</b>" : "") +
-      item("score", g.score) +
-      item("record", activeStats().record) +
-      item("total", g.n) +
-      ["wins", "best", "max"].map((k) => item(k, g[k])).join("") +
-      '<div class="summary">' +
-      item("Serie migliore|Best streak", g.longest || 0) +
-      item("triples", g.lines || 0) +
-      item("groups", g.groups || 0) +
-      item("Punti temi|Theme points", g.earned || 0) +
+      '<div class="report">' +
+      item("Punteggio attuale|Current score", g.score) +
+      item(comboLabel, "×" + bestCombo()) +
       "</div>" +
-      (g.bestSquare
-        ? button("review", "Miglior quadrato|Best square", "small")
-        : "") +
+      bestSquareReport(g.bestSquare) +
       button("share", "share", "small") +
       (g.date
         ? button("menu", "menu", "cta blue")
@@ -851,7 +848,6 @@ function over(sound = true) {
     share: scoreCard,
     again: newArcade,
     menu: home,
-    review: () => reviewSquare(g.bestSquare, () => over(false)),
   });
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -869,8 +865,11 @@ const symbols = [
 const symbolName = (v) =>
   v === wild
     ? t("Jolly|Wild")
-    : t(symbols[v >= mark ? v - mark : v]) + (v >= mark ? " ×2" : "");
-const symbolImage = (id) => img(id === 6 ? 31 : id);
+    : t((candyActive() ? sweets : symbols)[v >= mark ? v - mark : v]) + (v >= mark ? " ×2" : "");
+const candyImages = sweets.slice(0, 6).map((_, i) => asset("candy" + i));
+const symbolImage = (id) => candyActive() && candyImages[id]
+  ? '<img alt="" src="' + candyImages[id] + '">'
+  : img(id === 6 ? 31 : id);
 const ranked = () => distribution(g.n).sort((a, b) => b.points - a.points);
 function updateLegend() {
   const legend = $("#legend");
@@ -994,7 +993,9 @@ function game() {
       '">' +
       img(13) +
       img(12, "stick") +
-      "</button></div>" +
+      "</button>" +
+      (practice ? "" : '<button id="autoSpin" aria-pressed="false">Auto Spin</button>') +
+      "</div>" +
       (g.arcade
         ? '<div class="tools"></div>'
         : practice
@@ -1014,6 +1015,17 @@ function game() {
       home();
     },
   });
+  const auto = $("#autoSpin");
+  if (auto) {
+    auto.setAttribute("aria-pressed", !!g.autoSpin);
+    auto.onclick = () => {
+      unlock(db.p);
+      g.autoSpin = !g.autoSpin;
+      auto.setAttribute("aria-pressed", g.autoSpin);
+      save(db);
+      scheduleAuto();
+    };
+  }
   speedLabel();
   $("#speed").onclick = () => {
     if (busy) return;
@@ -1064,6 +1076,14 @@ function game() {
       ),
     );
 }
+let autoTimer;
+function scheduleAuto() {
+  clearTimeout(autoTimer);
+  const canRoll = () => g?.autoSpin && !practice && !busy && !paused && !document.hidden && $("#autoSpin") && g.phase === "ready";
+  if (!canRoll()) return;
+  autoTimer = setTimeout(() => { if (canRoll()) roll(); }, db.p.fast ? 260 : 510);
+}
+document.addEventListener("visibilitychange", scheduleAuto);
 function refresh() {
   updateLegend();
   if (g.phase === "rolling") {
@@ -1071,6 +1091,7 @@ function refresh() {
     save(db);
   }
   lock(false);
+  scheduleAuto();
   let ready = g.phase === "ready";
   $(".lever").classList.toggle("live", ready);
   $(".lever").disabled = !ready;
@@ -1448,6 +1469,7 @@ async function resolveSquare() {
     });
   const unpaid = g.phase === "full";
   settle(g, activeStats());
+  const previousTheme = db.progress.theme;
   const unlocked = unpaid && !practice ? earn(db.progress, g) : [];
   trackDaily();
   g.resultCombo = g.result.combo || 1;
@@ -1510,7 +1532,7 @@ async function resolveSquare() {
       cells.forEach((el, i) =>
         animate(el, [{ rotate: "0deg" }, { rotate: "360deg" }], 570, i * 50),
       );
-      burst(board, 42, [asset(2), asset(3), asset(4), asset(5)]);
+      burst(board, 42, candyActive() ? candyImages : [asset(2), asset(3), asset(4), asset(5)]);
       await delay(1150);
     }
     if (!skipped && r.combo > 1) {
@@ -1569,6 +1591,7 @@ async function resolveSquare() {
   }
   save(db);
   if (g.phase === "over") return over();
+  if (db.progress.theme !== previousTheme || document.body.classList.contains("candy") !== candyActive()) return game();
   if ($(".tutorial")) $(".tutorial").remove();
   trackDaily();
   $(".tag span").textContent = squareLabel();

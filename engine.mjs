@@ -140,6 +140,7 @@ export function pick(g, i) {
 export function settle(g, s) {
   if (g.phase !== "full") return;
   let r = scoreFor(g, g.rows.flat());
+  g.bestCombo = Math.max(g.bestCombo ?? (g.arcade && g.longest ? config.combo[Math.min(g.longest - 1, config.combo.length - 1)] : 0), r.points ? r.combo : 0);
   g.streak = r.points ? (g.streak || 0) + 1 : 0;
   g.longest = Math.max(g.longest || 0, g.streak);
   g.lines = (g.lines || 0) + r.matches.length;

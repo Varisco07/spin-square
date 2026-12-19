@@ -31,9 +31,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=Path(__file__).
     p.tap('#daily');shot('daily-menu')
     p.tap('#challenge');p.tap('.lever');p.wait_for_selector('.row')
     run=db()['daily']['g']
-    p.tap('#pause');p.tap('#stats')
+    p.tap('#pause');p.tap('#menu');p.tap('#stats');p.tap('#stat1')
     assert p.get_attribute('#stat1','aria-pressed') == 'true'
-    p.tap('#back');p.tap('#resume')
+    p.tap('#back');p.tap('#daily');p.tap('#challenge')
     assert db()['daily']['g']==run
     p.reload();p.tap('#daily');p.tap('#challenge')
     assert db()['daily']['g']==run

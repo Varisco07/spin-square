@@ -68,7 +68,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     fixture([[0,1,0],[1,1,1],[2,1,3]], 1)
     p.locator(".tag span",has_text="2").wait_for()
     p.tap('#pause')
-    p.tap('#review')
+    p.tap('#menu');p.tap('#stats');p.tap('#review')
     assert "3600" in p.inner_text("body").replace(".", ""), p.inner_text("body")
     assert p.locator('.hit').count() == 3
     p.tap('#forward')
@@ -76,13 +76,14 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     p.tap('#forward')
     assert p.locator('.hit').count() == 5
     p.screenshot(path='/tmp/last-square.png')
-    p.tap('#back')
+    p.tap('#back');p.tap('#back')
     p.tap('#resume')
     assert state()["arcade"]['g']['score'] == 3600
     fixture([[0,1,2],[1,2,3],[3,0,1]],1)
-    p.tap('#review')
-    assert "3600" in p.inner_text("body").replace(".", ""), p.inner_text("body")
-    p.tap('#back')
+    p.wait_for_selector('.bestSquare')
+    assert p.locator('.bestSquare .cell').count() == 9
+    assert p.locator('.bestSquare .hit').count() == 5
+    assert "3600" in p.inner_text(".bestSquare").replace(".", "")
     p.tap('#again')
     stale = open_game()
     p.tap('.lever')
