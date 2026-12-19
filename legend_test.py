@@ -29,6 +29,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     p.screenshot(path="/workspace/Legenda.png")
     p.tap("#legend")
     assert p.locator(".symbolValue").count()==7
+    assert p.locator(".symbolValue span").all_text_contents()[3:5]==["Quadrifoglio","Stella"]
     p.screenshot(path="/workspace/Valori.png")
     p.tap("#back")
     for w,h in [(320,568),(390,844),(844,390),(1366,768)]:

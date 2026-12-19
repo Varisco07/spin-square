@@ -91,6 +91,8 @@ for (const n of [1, 5, 11]) {
 }
 assert.equal(tripleValue(6), 500);
 assert.equal(tripleValue(1), 300);
+assert.equal(tripleValue(3), 150);
+assert.equal(tripleValue(2), 120);
 for (let smart of [false, true]) {
   let runs = [],
     freq = [0, 0, 0, 0, 0],

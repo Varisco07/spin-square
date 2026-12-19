@@ -10,13 +10,13 @@ export const config = {
   symbols: [
     [100, 26],
     [300, 12],
-    [150, 17],
-    [120, 21],
+    [120, 21], // Star
+    [150, 17], // Clover
     [110, 24],
     [200, 14],
     [500, 7],
   ],
-  unlockOrder: [0, 1, 2, 3, 6, 4, 5],
+  unlockOrder: [0, 1, 3, 2, 6, 4, 5],
   min: 5,
   groupFactor: 2,
   extraFactor: 0.5,
