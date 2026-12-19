@@ -21,6 +21,9 @@ const assets = Object.fromEntries(
         read("a/" + x).toString("base64"),
     ]),
 );
+const publicDuel = process.env.DUEL_ORIGIN || "";
+if (publicDuel && (new URL(publicDuel).origin !== publicDuel || !publicDuel.startsWith("https://")))
+  throw Error("DUEL_ORIGIN must be an HTTPS origin without a trailing slash");
 const bundle = (embedded = false) =>
   buildSync({
     entryPoints: ["app.mjs"],
@@ -30,7 +33,7 @@ const bundle = (embedded = false) =>
     target: "es2020",
     minify: true,
     legalComments: "none",
-    define: { EMBEDDED: embedded ? JSON.stringify(assets) : "undefined" },
+    define: { DUEL_ORIGIN: JSON.stringify(publicDuel), EMBEDDED: embedded ? JSON.stringify(assets) : "undefined" },
     banner: { js: "/*! © 2026 Varisco Nicoló */" },
   }).outputFiles[0].text.trim();
 const digest = (data) =>

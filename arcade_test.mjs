@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {arcadeRun,scoreFor,usePower,settle,spin,stop,start,stats,next,wild,mark} from "./engine.mjs";
-import {progress,equip,earn} from "./progress.mjs";
+import {progress,equip,earn,restoreTheme} from "./progress.mjs";
 const s=stats(),g=arcadeRun(12,s),p=progress(),classic=start(12,stats())
 assert(!usePower(g,'life'))
 spin(g);spin(classic);stop(g);stop(classic)
@@ -42,12 +42,13 @@ for (const [rows, unlock] of [
   Object.assign(run, {rows, phase:"full"});
   settle(run, score);
   earn(state, run);
-  assert.equal(state.theme, unlock ? 4 : 0);
-  assert.equal(state.owned.includes(4), unlock);
+  assert(unlock ? [4,5,6].includes(state.theme) : state.theme === 0);
+  const unlocked = state.theme;
+  assert.equal(state.owned.includes(unlock ? unlocked : 4), unlock);
   assert.deepEqual(earn(state, run), []);
   if (unlock) {
     assert(equip(state, 0));
-    assert(equip(state, 4));
+    assert(equip(state, unlocked));
   }
 }
 assert.equal(g.bestCombo, 10);
@@ -67,7 +68,9 @@ assert.equal(missionRun.score,400);
 const path = progress();
 assert(!equip(path,5));
 assert(!equip(path,6));
-for(const [i,expected] of [4,4,5,6,6].entries()) {
+const random = Math.random;
+for(const [i,expected] of [4,4,5,6,4].entries()) {
+  Math.random = () => [0,.9,.5,.99,.1][i];
   const run = arcadeRun(i,stats());
   run.phase = "full";
   run.rows = i===1 ? [[1,1,1],[2,2,2],[0,2,1]] :
@@ -77,5 +80,12 @@ for(const [i,expected] of [4,4,5,6,6].entries()) {
   earn(path,run);
   assert.equal(path.theme,expected);
 }
+Math.random = random;
 assert.deepEqual(path.owned,[0,4,5,6]);
+restoreTheme(path);
+assert.equal(path.theme,0);
+assert(equip(path,5));
+path.theme = 6;
+restoreTheme(path);
+assert.equal(path.theme,5);
 console.log("Arcade missions and both new themes OK")

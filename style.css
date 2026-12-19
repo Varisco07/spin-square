@@ -1415,3 +1415,41 @@ body.space:not(.reduce)::after {background:linear-gradient(145deg,transparent 46
 @media(prefers-reduced-motion:reduce){body.ocean::after,body.space::after {animation:none!important}}
 
 :is(.space,.ocean) main {z-index:1}
+/* Keep the grid track within the safe viewport, including Safari's bottom bar. */
+html:has(main) {overflow:hidden;overscroll-behavior:none}
+body:has(main) {grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);overscroll-behavior:none}
+main {min-height:0}
+@media not all and (min-aspect-ratio:6/5) and (max-height:550px) {
+ main:has(.play) {width:min(100cqw,49cqh,540px)}
+ .play {gap:1.35cqw}
+}
+.duel {animation:none;gap:3.2cqw; font-size:4.7cqw}
+.duel p {font-size:4cqw;color:#ced1ee}
+.duel input {font:inherit;font-size:max(16px,4.6cqw);min-width:0;width:100%;padding:3cqw;border:1px solid #9a7bed;border-radius:4cqw;background:#08052b;color:white;text-align:center;user-select:text}
+.duel .picks,.joinLine,.duo {display:flex;align-items:center;width:100%;gap:2cqw}
+.duel .picks button,.joinLine>* {flex:1;min-width:0}
+.duel .picks button,.joinLine button,.duelRows button {border-radius:3cqw;background:var(--glass);border:1px solid #ab89ff;min-height:12cqw;font-size:4.4cqw;padding:1.5cqw}
+.duel .picks button[aria-pressed=true],.duelRows button:active {border-color:var(--accent);box-shadow:0 0 2cqw var(--accent);color:var(--accent)}
+.duel .picks img {width:9cqw;height:9cqw}
+.duel #pin {font-size:13cqw;letter-spacing:.08em;color:var(--accent)}
+.duo {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:1cqw}
+.duo em {color:#ffd75a}
+.fighter {background:linear-gradient(145deg,var(--wash),#070322);border:1px solid #af77e878;border-radius:4cqw;padding:2cqw 1cqw;font-size:3.7cqw;overflow:hidden}
+.fighter img {height:5cqw;width:5cqw;vertical-align:middle}
+.fighter strong {display:inline-block;max-width:22cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.fighter span,.fighter b {display:block}
+.fighter b {font-size:6.5cqw;color:var(--accent)}
+.duel .fighter .board {width:33cqw;height:33cqw;margin:3cqw auto;border-radius:2cqw}
+.duel .fighter .cell {border-radius:2cqw;margin:.25cqw}
+.duel .fighter .cell img {width:90%;height:90%}
+.duel .waiting,#duelNote {color:#ff858e}
+.duel .green {color:#59ffab}
+#duelNote:empty {display:none}
+#countdown {font-size:25cqw;color:var(--accent)}
+.duelRows {width:78cqw;display:grid;gap:1cqw}
+.duelRows button {display:flex;justify-content:space-around;align-items:center;padding:0;height:18cqw}
+.duelRows img {width:16cqw;height:16cqw}
+.duel .targetRow {border:2px dashed var(--accent);background:var(--wash)}
+.duel #back {font-size:4cqw;min-height:10cqw}
+.duel a {color:var(--accent)}
+

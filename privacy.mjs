@@ -6,8 +6,8 @@ export const policy = [
   ],
   ["Sul dispositivo", "On your device"],
   [
-    "Per riprendere la partita, il gioco conserva preferenze, punteggi, statistiche, sfide, progressi e stato dei giri nella memoria locale del browser, con una copia di recupero. Restano fino al ripristino dei dati o alla cancellazione da parte del browser o dell’utente. Il gioco non li invia a un server.",
-    "To resume play, the game stores preferences, scores, statistics, challenges, progress and spin state in local browser storage, with a recovery copy. They remain until reset or cleared by you or your browser. The game does not upload them.",
+    "Per riprendere la partita, il gioco conserva preferenze, punteggi, statistiche, sfide, progressi e stato dei giri nella memoria locale del browser, con una copia di recupero. Restano fino al ripristino dei dati o alla cancellazione da parte del browser o dell’utente. I dati delle modalità in solitaria restano sul dispositivo. Nella sfida online il server salva su Firebase nickname, avatar, sessione, mosse e risultati. L’altro giocatore vede nome, avatar, stato, quadrato e punteggio. Le stanze inattive scadono dopo 3 minuti.",
+    "To resume play, the game stores preferences, scores, statistics, challenges, progress and spin state in local browser storage, with a recovery copy. They remain until reset or cleared by you or your browser. Solo play stays on your device. Online matches store nicknames, avatars, sessions, moves and results on Firebase. Your opponent sees your name, avatar, status, board and score. Idle rooms expire after 3 minutes.",
   ],
   ["Accesso online e offline", "Online and offline access"],
   [

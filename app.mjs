@@ -1,7 +1,8 @@
-import { invite, parseInvite } from "./challenge.mjs";
+import {makeDuel} from "./duel.mjs";
+import { invite } from "./challenge.mjs";
 import { privacyText } from "./privacy.mjs";
 import { sweets } from "./candy.mjs";
-import { goals, earn, equip, themes, candyTheme, advanceWorld } from "./progress.mjs";
+import { goals, earn, equip, themes, candyTheme, advanceWorld, restoreTheme } from "./progress.mjs";
 import { today, openDaily, finishDaily } from "./daily.mjs";
 import { makeCard } from "./card.mjs";
 import { rollColumns } from "./reels.mjs";
@@ -154,23 +155,6 @@ async function copyInvite(link) {
     field.onblur = () => {field.value = text.split("#").pop()};
   }
 }
-function friendsMenu(challenge) {
-  const {seed, target} = challenge || {seed: randomSeed(), target: null};
-  panel("Sfida amici|Friends",
-    "<p>"+t("5 quadrati, stessi rulli per tutti. Nessuna eliminazione. Invia il codice prima di giocare o a fine partita per includere il punteggio da battere.|5 squares, identical reels, no elimination. Send the code now or after playing to include your score.")+"</p>"+
-    (target == null ? "" : item("Da battere|Target",target)) +
-    inviteField(invite(seed,target)) +
-    button("go","Gioca la sfida|Play challenge","cta") +
-    '<form id="joinForm"><input id="code" maxlength="512" aria-label="Codice sfida" placeholder="'+t("Incolla codice o link|Paste code or link")+'">'+
-    button("join","Entra|Join","small")+'</form><small role="alert" id="err"></small>',
-    {copy:()=>copyInvite(false),link:()=>copyInvite(true),go:()=>startExtra("friends",seed,target)});
-  $("#joinForm").onsubmit=e=>{
-    e.preventDefault();
-    const entry = parseInvite($("#code").value);
-    if (entry) friendsMenu(entry);
-    else $("#err").textContent=t("Codice non valido|Invalid code");
-  };
-}
 function startExtra(mode,seed=randomSeed(),target=null) {
   db[mode] ??= stats();
   db.tutorial=false;
@@ -204,6 +188,7 @@ function tickClock() {
   if (!left && !busy) finishBlitz();
 }
 function finishBlitz() {
+  restoreTheme(db.progress);
   clearInterval(clock);
   g.phase="over";
   save(db);
@@ -426,6 +411,7 @@ function powerGuide() {
   );
 }
 function newArcade() {
+  restoreTheme(db.progress);
   db.tutorial = false;
   g = db.arcade.g = arcadeRun(
     crypto.getRandomValues(new Uint32Array(1))[0],
@@ -464,7 +450,7 @@ function themeMenu(returnTo = home) {
         const locked = !owned && (price === null || pr.balance < price);
         const label = pr.theme === i ? t("✓ Attivo|✓ Active")
           : owned ? t("Usa|Use")
-          : price === null ? (i === candyTheme ? "" : t(themes[i-1][0]) + " · ") + t("9 uguali o 3 tris orizzontali|9 alike or 3 horizontal lines")
+          : price === null ? t("9 uguali o 3 tris orizzontali|9 alike or 3 horizontal lines")
           : num(price) + " pt";
         const icons = packs[i]
           ? packs[i].images.slice(0,3).map(src => '<img alt="" src="' + src + '">').join("")
@@ -475,7 +461,7 @@ function themeMenu(returnTo = home) {
           ';--glow:' + wash + ';--edge:' + rim + '"' + (locked ? " disabled" : "") +
           '><span class="sample">' + icons + '</span><span>' + t(name) +
           '<b>' + label + '</b></span></button>';
-      }).join("") + '<small>' + t("Candy → Spazio → Oceano. Ripeti la combinazione nel mondo precedente.|Candy → Space → Ocean. Repeat the pattern in the previous world.") + '</small>',
+      }).join("") + '<small>' + t("Ogni Full Page estrae a caso Candy, Spazio o Oceano. Scegli qui lo stile di partenza.|Each Full Page draws Candy, Space or Ocean at random. Choose your starting style here.") + '</small>',
     { back: returnTo },
   );
   themes.forEach(([name, price], i) => {
@@ -745,7 +731,7 @@ function home() {
       '</div><footer>© 2026 Varisco Nicoló</footer>',
     "home",
   );
-  bind({ blitz: blitzMenu, friends: () => friendsMenu(), daily: dailyMenu, resume: game, play: newArcade, palette: () => themeMenu(home), stats: () => showStats(0), progress: progressMenu });
+  bind({ blitz: blitzMenu, friends: () => duel.menu(), daily: dailyMenu, resume: game, play: newArcade, palette: () => themeMenu(home), stats: () => showStats(0), progress: progressMenu });
 }
 function showStats(index) {
   const sources = [db.arcade, db.daily],
@@ -943,6 +929,8 @@ function bestSquareReport(square) {
   );
 }
 function over(sound = true) {
+  restoreTheme(db.progress);
+  save(db);
   busy = false;
   if (sound) fx("over", 100);
   if(g.mode) return extraReport();
@@ -1785,8 +1773,8 @@ document.addEventListener("keydown", (event) => {
     }
   }
 });
-const incoming = parseInvite(location.hash.slice(1));
-if(incoming) { friendsMenu(incoming); }
+const duel=makeDuel({render,home,img,cell,symbolImage,celebrate:el=>{if(!db.p.reduce)burst(el,36,[asset(2),asset(3),asset(1)])}});
+if(duel.init()) { /* online match */ }
 else if (g?.phase === "over") over();
 else if (
   db.tutorial &&

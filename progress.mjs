@@ -50,6 +50,7 @@ export function equip(state, index) {
     state.balance -= price;
     state.owned.push(index);
   }
+  state.preferredTheme = index;
   state.theme = index;
   return true;
 }
@@ -62,12 +63,17 @@ export function migrateWorlds(state) {
   state.worldVersion = 1;
 }
 
+export function restoreTheme(state) {
+  const preferred = state.preferredTheme ?? (state.theme < candyTheme ? state.theme : 0);
+  state.theme = state.owned.includes(preferred) ? preferred : 0;
+}
+
 export function advanceWorld(state, result) {
   const full = result.perfect || [0,3,6].every(start =>
     result.matches.some(([a,b,c]) => a===start && b===start+1 && c===start+2));
   if (!full) return [];
-  const destination = Math.max(candyTheme, state.theme + 1);
-  if (!themes[destination]) return [];
+  state.preferredTheme ??= state.theme < candyTheme ? state.theme : 0;
+  const destination = candyTheme + Math.floor(Math.random() * 3);
   if (!state.owned.includes(destination)) state.owned.push(destination);
   state.theme = destination;
   return [["Candy!", "Spazio!|Space!", "Oceano!|Ocean!"][destination-candyTheme]];
