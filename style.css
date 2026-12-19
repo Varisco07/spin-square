@@ -1132,3 +1132,86 @@ article a {
     display: none;
   }
 }
+
+/* The legend shares the lever's side rail. */
+#legend {
+  position: absolute;
+  left: calc(100% + 3.2cqw);
+  top: -0.4cqw;
+  height: calc(100% + 0.8cqw);
+  width: 13.6cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  border: 1px solid var(--rim);
+  border-radius: 3cqw;
+  background: linear-gradient(var(--tile), var(--ink));
+  font-size: 3.85cqw;
+  line-height: 1;
+  box-shadow: 0 0.6cqw 1.4cqw #0006;
+}
+#legend:disabled {
+  opacity: 1;
+}
+#legend small {
+  font-size: 0.85em;
+  color: var(--accent);
+}
+#legend span {
+  display: grid;
+  place-items: center;
+  gap: 0.22em;
+}
+#legend span:first-of-type {
+  color: #ffdc67;
+}
+#legend img {
+  width: 1.75em;
+  height: 1.75em;
+}
+#legend:has(span:nth-of-type(7)) img {
+  width: 1.4em;
+  height: 1.4em;
+}
+.left #legend {
+  left: auto;
+  right: calc(100% + 3.2cqw);
+}
+.item.symbolValue {
+  display: grid;
+  grid-template-columns: 10% 1fr auto 25%;
+  gap: 2%;
+  text-align: left;
+  font-size: 4.15cqw;
+}
+.symbolValue img {
+  width: 100%;
+}
+.symbolValue small {
+  text-align: right;
+  font-size: 0.86em;
+  letter-spacing: 0;
+  text-transform: none;
+}
+@media (min-aspect-ratio: 6/5) and (max-height: 550px) {
+  .play .board {
+    width: 35cqw;
+    height: 35cqw;
+    margin-right: 7cqw;
+  }
+  .left .play .board {
+    margin-right: 0;
+    margin-left: 7cqw;
+  }
+  #legend {
+    font-size: 1.72cqw;
+    width: 6.4cqw;
+    left: calc(100% + 1.9cqw);
+    border-radius: 1.3cqw;
+  }
+  .left #legend {
+    left: auto;
+    right: calc(100% + 1.9cqw);
+  }
+}

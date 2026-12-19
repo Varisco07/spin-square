@@ -10,6 +10,9 @@ import {
   evaluate,
   types,
   draw,
+  drawSymbol,
+  distribution,
+  tripleValue,
   lines,
 } from "./engine.mjs";
 for (let l of lines)
@@ -25,18 +28,24 @@ for (let n = 5; n <= 9; n++) {
 for (let [b, m, p] of [
   ["012123301", 0, 0],
   ["000123231", 1, 100],
-  ["000111232", 2, 400],
-  ["010111213", 3, 1200],
+  ["000111232", 2, 800],
+  ["010111213", 3, 3600],
   ["000000000", 4, 4800],
 ]) {
   let r = evaluate([...b]);
   assert.equal(r.mult, m);
   assert.equal(r.points, p);
 }
-assert.deepEqual([1, 4, 5, 10, 11, 100].map(types), [4, 4, 5, 5, 6, 6]);
+assert.deepEqual([1, 4, 5, 10, 11, 100].map(types), [5, 5, 6, 6, 7, 7]);
 let s = stats(),
   g = start(23, s);
-for (let b of ["000000000", "012123301", "012123301", "012123301", "012123301"]) {
+for (let b of [
+  "000000000",
+  "012123301",
+  "012123301",
+  "012123301",
+  "012123301",
+]) {
   for (let i of [1, 0, 2]) {
     assert(spin(g));
     assert(!spin(g));
@@ -65,6 +74,23 @@ for (let n of [4, 5, 6]) {
   for (let i = 0; i < 600000; i++) bins[draw(g, n)]++;
   assert(bins.every((x) => Math.abs(x - 600000 / n) < 1500));
 }
+for (const n of [1, 5, 11]) {
+  const options = distribution(n).sort((a, b) => a.points - b.points);
+  const counts = Array(7).fill(0),
+    state = { n, state: 123 };
+  for (let j = 0; j < 300000; j++) counts[drawSymbol(state)]++;
+  for (const [i, s] of options.entries()) {
+    assert(Math.abs(counts[s.id] / 300000 - s.chance) < 0.003);
+    if (i)
+      assert(
+        s.chance < options[i - 1].chance && s.points > options[i - 1].points,
+      );
+    assert.equal(evaluate(Array(9).fill(s.id)).points, 48 * tripleValue(s.id));
+  }
+  assert.equal(counts.filter(Boolean).length, options.length);
+}
+assert.equal(tripleValue(6), 500);
+assert.equal(tripleValue(1), 300);
 for (let smart of [false, true]) {
   let runs = [],
     freq = [0, 0, 0, 0, 0],

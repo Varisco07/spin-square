@@ -26,16 +26,19 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
         return p.evaluate("JSON.parse(localStorage['spin-square-v1'])")
     p=open_game()
     p.wait_for_selector("#skip")
-    assert "valgono uguale" in p.inner_text(".tutorial")
+    assert "Più è raro" in p.inner_text(".tutorial")
     assert state()["s"]["games"]==0 and state()["g"] is None
     p.wait_for_timeout(1100)
     p.screenshot(path="/workspace/Tutorial.png")
+    p.tap("#legend")
+    assert p.locator(".symbolValue").count()==7
+    p.tap("#back")
     p.tap("#speed")
     for _ in range(2):
         p.tap(".lever")
         p.locator(".row").nth(1).tap()
     p.tap(".lever")
-    for i,score in enumerate(["600","1200","100"]):
+    for i,score in enumerate(["200","3600","120"]):
         p.locator(".row").nth(i).hover()
         assert score in p.inner_text(".hint").replace(".", "")
     p.locator(".row").nth(1).click()

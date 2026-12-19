@@ -14,7 +14,8 @@ assert(usePower(g,"wild",0));assert(!usePower(g,"double",0))
 assert(usePower(g,"double",1));assert.equal(g.reels[1],mark)
 for(const power of Object.keys(g.charges))assert(!usePower(g,power,1,2))
 assert.equal(scoreFor(g,[wild,mark,0,1,2,3,2,3,1]).points,200)
-assert.equal(scoreFor(g,[wild,1,1,1,1,1,1,1,1]).points,4800)
+assert.equal(scoreFor(g,[wild,1,1,1,1,1,1,1,1]).points,14400)
+assert.equal(scoreFor(g,[wild,mark+6,6,1,2,3,2,3,1]).points,1000)
 for(const combo of [1,2,3,5,10,10]){
  g.phase="full";g.rows=[[0,0,0],[1,2,3],[2,3,1]]
  settle(g,s);earn(p,g);earn(p,g)

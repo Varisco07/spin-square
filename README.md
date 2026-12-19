@@ -12,10 +12,12 @@ Il motore in engine.mjs contiene config, generatore Mulberry32, valutazione e tr
 
 | Strategia | Quadrati medi | Giri medi | Senza punti | Media punti | Mediana | 90° percentile |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Casuale | 5,08 | 15,23 | 59,1% | 845 | 600 | 2.200 |
-| Euristica | 13,40 | 40,19 | 22,4% | 6.188 | 5.850 | 10.100 |
+| Casuale | 4,89 | 14,67 | 61,4% | 978 | 600 | 2.520 |
+| Euristica | 12,50 | 37,50 | 24,0% | 7.247 | 6.845 | 18.225 |
 
-In results.txt freq riporta i conteggi senza punti, ×1, ×2, ×3 e ×4, in ordine. Il quadrato perfetto assegna 4.800 punti e una vita extra senza limite massimo. È comparso 1 volta su 50.779 quadrati casuali e 18 su 133.958 strategici. La durata è misurata in turni perché la scelta è senza timer. La forbice suggerisce di verificare con nuovi giocatori se il tutorial rende chiare le diagonali e i gruppi. Prima di ritoccare le soglie, misurare la comprensione delle regole. Nessuna probabilità adattiva.
+In results.txt freq riporta i conteggi senza punti, ×1, ×2, ×3 e ×4. Il quadrato perfetto assegna 48 volte il valore del tris e una vita extra. È comparso 2 volte su 48.900 quadrati casuali e 42 su 124.997 strategici. Nessuna probabilità adattiva.
+
+La legenda mostra i valori dei tris. Toccala per consultare le probabilità per casella calcolate dividendo il peso di ciascun simbolo per la somma dei pesi attivi. Il 7 e il diamante sono disponibili dal primo quadrato. Dal quinto si aggiunge l’uva e dall’undicesimo la campana. I gruppi valgono due tris più mezzo tris per ogni simbolo oltre il quinto.
 
 ## Risorse e distribuzione
 

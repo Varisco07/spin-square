@@ -5,6 +5,8 @@ import { makeCard } from "./card.mjs";
 import { rollColumns } from "./reels.mjs";
 import {
   config,
+  distribution,
+  tripleValue,
   arcadeRun,
   usePower,
   scoreFor,
@@ -581,7 +583,7 @@ function flyPoints(amount) {
 
 function training() {
   practice = fresh().s;
-  g = start(984904, practice);
+  g = start(1540151, practice);
   game();
 }
 function modeButton(id, key, index, run, style = "dailyLink") {
@@ -913,18 +915,83 @@ const symbols = [
   "Quadrifoglio|Clover",
   "Uva|Grapes",
   "Campana|Bell",
+  "Sette|Seven",
 ];
 const symbolName = (v) =>
   v === wild
     ? t("Jolly|Wild")
     : t(symbols[v >= mark ? v - mark : v]) + (v >= mark ? " ×2" : "");
+const symbolImage = (id) => img(id === 6 ? 31 : id);
+const ranked = () => distribution(g.n).sort((a, b) => b.points - a.points);
+function updateLegend() {
+  const legend = $("#legend");
+  const entries = ranked();
+  legend.setAttribute(
+    "aria-label",
+    t("Punti per tris e probabilità|Line scores and odds") +
+      " · " +
+      entries.map(({ id, points }) => symbolName(id) + " " + points).join(", "),
+  );
+  legend.innerHTML =
+    "<small>" +
+    t("TRIS|LINE") +
+    "</small>" +
+    entries
+      .map(
+        ({ id, points }) =>
+          "<span>" + symbolImage(id) + "<b>" + points + "</b></span>",
+      )
+      .join("");
+}
+function valuePanel() {
+  const entries = ranked();
+  const percent = new Intl.NumberFormat(db.p.lang ? "en" : "it", {
+    style: "percent",
+    maximumFractionDigits: 2,
+  });
+  panel(
+    "Valore dei tris|Line values",
+    "<p>" +
+      t(
+        "Punti per tre simboli in linea e probabilità per singola casella in questo quadrato.|Points per line of three and chance per cell in this square.",
+      ) +
+      "</p>" +
+      distribution(Infinity)
+        .sort((a, b) => b.points - a.points)
+        .map(({ id, points }) => {
+          const active = entries.find((s) => s.id === id);
+          const from = config.levels
+            .slice()
+            .reverse()
+            .find(([n]) => distribution(n).some((s) => s.id === id))[0];
+          return (
+            '<div class="item symbolValue">' +
+            symbolImage(id) +
+            "<span>" +
+            symbolName(id) +
+            "</span><b>" +
+            points +
+            " pt</b><small>" +
+            (active
+              ? percent.format(active.chance)
+              : t("Dal n. |From #") + from) +
+            "</small></div>"
+          );
+        })
+        .join("") +
+      "<p>" +
+      t("points") +
+      "</p>",
+    { back: game },
+  );
+}
 const cell = (v, c = "") =>
   '<div class="cell ' +
   c +
   '">' +
   (v == null
     ? ""
-    : img(v >= mark ? v - mark : v).replace(
+    : symbolImage(v >= mark ? v - mark : v).replace(
         'alt=""',
         'alt="' + symbolName(v) + '"',
       ) + (v >= mark ? img(19, "double") : "")) +
@@ -934,6 +1001,7 @@ const dest = () => config.order[count()];
 function lock(value) {
   busy = value;
   $("#pause").disabled = value;
+  $("#legend").disabled = value;
   $("#speed").disabled = value;
   all(".tool").forEach((b) => (b.disabled = value));
   if ($("#skip")) $("#skip").disabled = value;
@@ -971,7 +1039,7 @@ function game() {
       "</span>" +
       (g.date ? '<div id="rounds"></div>' : "") +
       '<button id="speed"></button>' +
-      '</div><div class="board"><div class="grid"></div></div><div class="hint" aria-live="polite"></div><div class="machine"><div class="grid"></div><button class="lever" aria-label="' +
+      '</div><div class="board"><div class="grid"></div><button id="legend"></button></div><div class="hint" aria-live="polite"></div><div class="machine"><div class="grid"></div><button class="lever" aria-label="' +
       t("pull") +
       '">' +
       img(13) +
@@ -989,6 +1057,7 @@ function game() {
   trackDaily();
   bind({
     pause,
+    legend: valuePanel,
     skip: () => {
       db.tutorial = false;
       save(db);
@@ -1046,6 +1115,7 @@ function game() {
     );
 }
 function refresh() {
+  updateLegend();
   if (g.phase === "rolling") {
     stop(g);
     save(db);
@@ -1072,21 +1142,23 @@ function refresh() {
     const text = $(".tutorial span");
     if (ready && !step) {
       text.innerHTML =
-        t("Tutti i simboli valgono uguale.|All symbols are worth the same.") +
-        '<span class="example" aria-hidden="true">' +
-        img(0).repeat(3) +
-        " = " +
-        img(1).repeat(3) +
-        " = " +
-        config.triple +
+        t("Più è raro, più vale il tris.|Rarer symbols score more.") +
+        '<span class="example">' +
+        symbolImage(6) +
+        " × 3 = " +
+        tripleValue(6) +
+        " pt · " +
+        symbolImage(1) +
+        " × 3 = " +
+        tripleValue(1) +
         " pt</span>";
     } else {
       text.textContent = t(
         (ready
           ? [
               "",
-              "Tre in linea valgono 100 punti, anche in diagonale.|Three in a line score 100, even diagonally.",
-              "Cinque uguali ovunque valgono 200 punti.|Five alike anywhere score 200 points.",
+              "Tocca la legenda per vedere valori e rarità.|Tap the legend for scores and odds.",
+              "Cinque uguali valgono il doppio del tris.|Five alike score twice the line value.",
             ]
           : [
               "Tocca una riga intera. Andrà al centro.|Tap a row to place it in the middle.",
@@ -1141,7 +1213,7 @@ function paintBoard(row = -1) {
   result.matches.forEach(drawMatch);
   hint(
     t("Anteprima|Preview") +
-      (result.points ? "  ·  +" + num(result.points) : ""),
+      (result.points || count() === 2 ? "  ·  +" + num(result.points) : ""),
   );
 }
 function connectRow(b, i) {
@@ -1300,12 +1372,12 @@ function matchLabel(ids, r) {
       " " +
       ids.length +
       "  +" +
-      (r.base - config.triple * r.matches.length)
+      (r.groupPoints ?? r.base - 100 * r.matches.length)
     );
   const direction =
     { 1: "Riga|Row", 3: "Colonna|Column" }[ids[1] - ids[0]] ||
     "Diagonale|Diagonal";
-  return t(direction) + "  +" + config.triple;
+  return t(direction) + "  +" + (r.linePoints?.[r.matches.indexOf(ids)] ?? 100);
 }
 function reviewSquare(snapshot, back) {
   const r = snapshot.result || evaluate(snapshot.cells);

@@ -1,18 +1,18 @@
 {
   smart: false,
-  meanSquares: 5.0779,
-  meanScore: 845.32,
+  meanSquares: 4.89,
+  meanScore: 978.165,
   p50: 600,
-  p90: 2200,
-  freq: [ 30001, 12979, 5058, 2211, 530 ],
-  perfect: 1
+  p90: 2520,
+  freq: [ 30002, 11491, 4565, 2250, 592 ],
+  perfect: 2
 }
 {
   smart: true,
-  meanSquares: 13.3958,
-  meanScore: 6188.4,
-  p50: 5850,
-  p90: 10100,
-  freq: [ 30018, 51639, 25403, 20321, 6577 ],
-  perfect: 18
+  meanSquares: 12.4997,
+  meanScore: 7246.5035,
+  p50: 6845,
+  p90: 12225,
+  freq: [ 30042, 45647, 22915, 18680, 7713 ],
+  perfect: 42
 }

@@ -176,7 +176,7 @@ export function readBackup(text) {
       arr.every(
         (i) =>
           nat(i) &&
-          (i < 6 || (mode === d.arcade && (i === 18 || (i >= 20 && i <= 25)))),
+          (i < 7 || (mode === d.arcade && (i === 18 || (i >= 20 && i <= 26)))),
       );
     check(
       Array.isArray(run.rows) &&

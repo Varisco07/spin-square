@@ -1,20 +1,50 @@
 export const config = {
   levels: [
-    [11, 6],
-    [5, 5],
-    [1, 4],
+    [11, 7],
+    [5, 6],
+    [1, 5],
   ],
   lives: 3,
   dailyLength: 5,
-  triple: 100,
+  // Stable symbol IDs preserve saved boards. Each row is [points per line, draw weight].
+  symbols: [
+    [100, 26],
+    [300, 12],
+    [150, 17],
+    [120, 21],
+    [110, 24],
+    [200, 14],
+    [500, 7],
+  ],
+  unlockOrder: [0, 1, 2, 3, 6, 4, 5],
   min: 5,
-  group: 200,
-  extra: 50,
+  groupFactor: 2,
+  extraFactor: 0.5,
   cap: 4,
   combo: [1, 2, 3, 5, 10],
   order: [1, 0, 2],
 };
 export const types = (n) => config.levels.find(([k]) => n >= k)[1];
+export const tripleValue = (id) => config.symbols[id][0];
+export const pool = (n) => config.unlockOrder.slice(0, types(n));
+export function distribution(n) {
+  const ids = pool(n);
+  const total = ids.reduce((sum, id) => sum + config.symbols[id][1], 0);
+  return ids.map((id) => ({
+    id,
+    points: tripleValue(id),
+    weight: config.symbols[id][1],
+    chance: config.symbols[id][1] / total,
+  }));
+}
+export function drawSymbol(g) {
+  const options = distribution(g.n);
+  let ticket = draw(
+    g,
+    options.reduce((sum, s) => sum + s.weight, 0),
+  );
+  for (const { id, weight } of options) if ((ticket -= weight) < 0) return id;
+}
 export const lines = [
   "012",
   "345",
@@ -32,15 +62,18 @@ export function evaluate(b) {
     let ids = b.flatMap((v, i) => (v === s ? [i] : []));
     if (ids.length >= config.min) group = ids;
   }
-  let base =
-    matches.length * config.triple +
-    (group.length
-      ? config.group + (group.length - config.min) * config.extra
-      : 0);
+  const linePoints = matches.map((ids) => tripleValue(b[ids[0]]));
+  const groupPoints = group.length
+    ? tripleValue(b[group[0]]) *
+      (config.groupFactor + (group.length - config.min) * config.extraFactor)
+    : 0;
+  const base = linePoints.reduce((sum, value) => sum + value, groupPoints);
   let count = matches.length + Number(!!group.length),
     mult = Math.min(config.cap, count);
   return {
     matches,
+    linePoints,
+    groupPoints,
     group,
     count,
     mult,
@@ -88,7 +121,7 @@ export function start(seed, s) {
 }
 export function spin(g) {
   if (g.phase !== "ready") return false;
-  g.reels = Array.from({ length: 9 }, () => draw(g, types(g.n)));
+  g.reels = Array.from({ length: 9 }, () => drawSymbol(g));
   g.phase = "rolling";
   return true;
 }
@@ -175,7 +208,7 @@ export function scoreFor(g, cells) {
   const normalized = cells.map((v) => (v >= mark ? v - mark : v));
   let r;
   if (normalized.includes(wild)) {
-    for (let symbol = 0; symbol < types(g.n); symbol++) {
+    for (const symbol of pool(g.n)) {
       const candidate = evaluate(
         normalized.map((v) => (v === wild ? symbol : v)),
       );

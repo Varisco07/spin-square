@@ -46,7 +46,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=Path(__file__).
     p.tap('#back');p.tap('#menu')
     p.tap('#daily');p.tap('#challenge')
     assert db()['daily']['s']['games']==1
-    assert db()['daily']['history'][0]['score']==1700
+    assert db()['daily']['history'][0]['score']==4100
     p.tap('#menu');p.tap('#resume')
     assert db()['g']==classic['g'] and db()['s']==classic['s']
     assert not errors,errors

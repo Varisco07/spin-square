@@ -67,7 +67,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     p.locator(".tag span",has_text="2").wait_for()
     p.tap('#pause')
     p.tap('#review')
-    assert "1200" in p.inner_text("body").replace(".", ""), p.inner_text("body")
+    assert "3600" in p.inner_text("body").replace(".", ""), p.inner_text("body")
     assert p.locator('.hit').count() == 3
     p.tap('#forward')
     assert 'Colonna' in p.inner_text('#detail')
@@ -76,10 +76,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     p.screenshot(path='/tmp/last-square.png')
     p.tap('#back')
     p.tap('#resume')
-    assert state()['g']['score'] == 1200
+    assert state()['g']['score'] == 3600
     fixture([[0,1,2],[1,2,3],[3,0,1]],1)
     p.tap('#review')
-    assert "1200" in p.inner_text("body").replace(".", ""), p.inner_text("body")
+    assert "3600" in p.inner_text("body").replace(".", ""), p.inner_text("body")
     p.tap('#back')
     p.tap('#again')
     stale = open_game()

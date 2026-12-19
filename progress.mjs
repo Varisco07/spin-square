@@ -8,7 +8,7 @@ export const goals = [
   ["first", "Primo tris|First line", 1],
   ["chain", "Tre quadrati a punti di fila|Score three in a row", 3],
   ["multi", "Moltiplicatore ×4|Multiplier ×4", 4],
-  ["expert", "Arriva a sei simboli|Reach six symbols", 11],
+  ["expert", "Arriva a sette simboli|Reach seven symbols", 11],
   ["week", "Completa 7 sfide|Finish 7 challenges", 7],
   ["perfect", "Quadrato perfetto|Perfect square", 1],
 ];
