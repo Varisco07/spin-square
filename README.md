@@ -47,13 +47,13 @@ Il gioco verifica gli aggiornamenti all'apertura, al ritorno in primo piano e al
 
 ## Sfida del giorno
 
-Nel menu scegli **Sfida del giorno**. Il seed è una funzione della data UTC del dispositivo. Per ogni giro la matrice è identica tra giocatori della stessa versione, indipendentemente dalle scelte. La sfida finisce al quinto quadrato o quando le vite scendono a zero. La regola della vita extra resta attiva. Le probabilità sono quelle della classica. È disponibile un tentativo per data e profilo locale. I risultati restano sul dispositivo e non sono una classifica verificata.
+Nel menu scegli **Sfida del giorno**. Il seed è una funzione della data UTC del dispositivo. Per ogni giro la matrice è identica tra giocatori della stessa versione, indipendentemente dalle scelte. La sfida finisce al quinto quadrato o quando le vite scendono a zero. La regola della vita extra resta attiva. Le probabilità sono quelle di Arcade. È disponibile un tentativo per data e profilo locale. I risultati restano sul dispositivo e non sono una classifica verificata.
 
-Le tre modalità hanno stati del generatore, salvataggi e record indipendenti. Dal menu della sfida è possibile riprendere la giornata precedente oppure sostituirla dopo conferma. Sono conservati i sette risultati giornalieri più recenti. Le statistiche sono consultabili separatamente per ogni modalità.
+Le due modalità hanno stati del generatore, salvataggi e record indipendenti. Dal menu della sfida è possibile riprendere la giornata precedente oppure sostituirla dopo conferma. Sono conservati i sette risultati giornalieri più recenti. Le statistiche sono consultabili separatamente per ogni modalità.
 
 A fine partita premi **Condividi** per generare sul dispositivo una scheda PNG 1080 × 1350. Nella sfida, ogni casella contiene i punti del rispettivo quadrato. Uno zero rappresenta un quadrato senza combinazioni, un trattino indica un quadrato non giocato. La scheda non rivela i simboli. È possibile scaricarla o usare il pannello di condivisione sui browser compatibili.
 
-Usa `node daily_test.mjs` per controllare determinismo, storico e limiti. `python daily_browser.py` verifica il passaggio tra classica e sfida offline, il ripristino e l’esportazione di una scheda usando un risultato di test.
+Usa `node daily_test.mjs` per controllare determinismo, storico e limiti. `python daily_browser.py` verifica il passaggio tra Arcade e sfida offline, il ripristino e l’esportazione di una scheda usando un risultato di test.
 
 ### Riferimenti di prodotto
 
@@ -71,7 +71,7 @@ Esegui `node arcade_test.mjs` per verificare poteri, serie e traguardi. Con Play
 
 ## Comandi e backup
 
-La home ha tre pulsanti, uno per modalità. La rotellina in partita mette in pausa e apre impostazioni, statistiche della modalità attiva, temi e traguardi. Per ricominciare una Classica salvata, aprila e scegli **Nuova partita** dalla pausa. Conferma per sostituire il salvataggio. In Arcade, i numeri sulle icone indicano gli utilizzi rimasti. Giro ×2 velocizza anche i risultati. Salta effetti conclude subito il conteggio già registrato. Il tutorial nelle impostazioni non consuma la partita salvata.
+La home ha due pulsanti, uno per modalità. La rotellina in partita mette in pausa e apre impostazioni, statistiche della modalità attiva, temi e traguardi. Per ricominciare una partita Arcade salvata, aprila e scegli **Nuova partita** dalla pausa. Conferma per sostituire il salvataggio. In Arcade, i numeri sulle icone indicano gli utilizzi rimasti. Giro ×2 velocizza anche i risultati. Salta effetti conclude subito il conteggio già registrato. Il tutorial nelle impostazioni non consuma la partita salvata.
 
 Usa Impostazioni → Esporta per conservare un file JSON con partite, preferenze, temi e statistiche. Importa controlla il formato e richiede conferma prima della sostituzione. Usa solo backup personali. Una copia locale di recupero protegge da JSON illeggibile, ma si perde cancellando i dati del browser. Al reset viene azzerata anche la copia.
 

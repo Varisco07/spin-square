@@ -58,7 +58,11 @@ def test(browser, url, rollout):
     p.goto(url)
     ready(p)
     p.tap('#skip')
-    p.tap('#play')
+    if legacy and p.locator('#arcade').count():
+        p.tap('#arcade')
+        p.tap('#launch')
+    else:
+        p.tap('#play')
     p.tap('.lever')
     p.wait_for_selector('.row')
     before = data()

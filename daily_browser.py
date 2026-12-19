@@ -25,7 +25,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=Path(__file__).
         print(name,p.evaluate("Array.from(document.querySelectorAll('button,.panel,.home')).filter(e=>e.getBoundingClientRect().bottom>innerHeight+1||e.scrollHeight>e.clientHeight+1).map(e=>[e.id,e.className,e.scrollHeight,e.clientHeight])"))
     p.tap('#play');p.tap('#pause');p.tap('#settings');p.tap('#reduce');p.tap('#back')
     p.tap('#resume');p.tap('.lever');p.wait_for_selector('.row')
-    classic=db()
+    arcade=db()
     p.tap('#pause');p.tap('#menu')
     shot('daily-home')
     p.tap('#daily');shot('daily-menu')
@@ -52,8 +52,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=Path(__file__).
     assert db()['daily']['s']['games']==1
     assert db()['daily']['history'][0]['score']==4100
     p.tap('#menu');p.tap('#resume')
-    assert db()['g']==classic['g'] and db()['s']==classic['s']
+    assert db()['arcade']==arcade['arcade']
     assert not errors,errors
-    print('Daily offline, image export, classic restore OK')
+    print('Daily offline, image export, arcade restore OK')
     b.close()
     server.shutdown()

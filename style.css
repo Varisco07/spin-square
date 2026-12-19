@@ -878,9 +878,6 @@ section:focus {
 body:not(.custom) #daily {
   background: linear-gradient(#2c61ce, #142362);
 }
-body:not(.custom) #arcade {
-  background: linear-gradient(#943ada, #381274);
-}
 .home .logo {
   animation: floatLogo 3.6s ease-in-out infinite;
 }

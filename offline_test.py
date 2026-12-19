@@ -27,7 +27,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     def fixture(rows, lives):
         p.evaluate("""([rows,lives])=>{
           const db=JSON.parse(localStorage['spin-square-v1']);
-          Object.assign(db.g,{rows,lives,phase:'full'});
+          Object.assign(db.arcade.g,{rows,lives,phase:'full'});
           localStorage['spin-square-v1']=JSON.stringify(db);
         }""", [rows, lives])
         p.reload()
@@ -40,7 +40,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     p.tap('#left')
     p.tap("#rules")
     p.tap("#example")
-    assert state()["s"]["total"] == 0
+    assert state()["arcade"]["s"]["total"] == 0
     p.tap("#forward")
     assert "Colonna" in p.inner_text("#detail")
     p.tap("#back")
@@ -59,7 +59,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     assert state() == before
     p.keyboard.press('2')
     p.wait_for_selector('.board .cell img')
-    assert state()['g']['rows'][1] == before['g']['reels'][3:6]
+    assert state()["arcade"]['g']['rows'][1] == before["arcade"]['g']['reels'][3:6]
     p.keyboard.press('Escape')
     p.tap('#settings')
     p.tap('#reduce')
@@ -78,7 +78,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     p.screenshot(path='/tmp/last-square.png')
     p.tap('#back')
     p.tap('#resume')
-    assert state()['g']['score'] == 3600
+    assert state()["arcade"]['g']['score'] == 3600
     fixture([[0,1,2],[1,2,3],[3,0,1]],1)
     p.tap('#review')
     assert "3600" in p.inner_text("body").replace(".", ""), p.inner_text("body")

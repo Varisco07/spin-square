@@ -27,7 +27,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     p=open_game()
     p.wait_for_selector("#skip")
     assert "Più è raro" in p.inner_text(".tutorial")
-    assert state()["s"]["games"]==0 and state()["g"] is None
+    assert state()["arcade"]["s"]["games"]==0 and state()["arcade"]["g"] is None
     p.wait_for_timeout(1100)
     p.screenshot(path="/workspace/Tutorial.png")
     p.tap("#legend")
@@ -49,13 +49,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
         assert score in p.inner_text(".hint").replace(".", "")
     p.locator(".row").nth(1).click()
     p.wait_for_selector("#play")
-    assert state()["s"]["games"]==0 and state()["progress"]["balance"]==0
+    assert state()["arcade"]["s"]["games"]==0 and state()["progress"]["balance"]==0
     p.reload()
     p.wait_for_selector("#play")
     assert not p.locator("#skip").count()
     def check_home():
-        assert p.locator('.home button').count()==3
-        assert p.locator('.home .mode').count()==3
+        assert p.locator('.home button').count()==2
+        assert p.locator('.home .mode').count()==2
         assert p.evaluate("Array.from(document.querySelectorAll('.mode')).every((b,i,a)=>!i || b.offsetTop >= a[i-1].offsetTop+a[i-1].offsetHeight)")
     check_home()
     p.tap('#play')
@@ -105,8 +105,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     p.tap('#pause')
     p.tap('#restart')
     p.tap('#yes')
-    assert state()['s']['games']==before['s']['games']+1
-    assert state()['g']['phase']=='ready'
+    assert state()["arcade"]['s']['games']==before["arcade"]['s']['games']+1
+    assert state()["arcade"]['g']['phase']=='ready'
     assert not errors,errors
     browser.close()
     print("Tutorial, skip, export, restore and saved menu OK")

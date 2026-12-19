@@ -28,7 +28,7 @@ const $ = (q) => document.querySelector(q),
   root = $("main");
 let practice = null;
 let db = load(),
-  g = db.g,
+  g = db.arcade.g,
   paused = false,
   busy = false;
 const t = (k) => translate(k, db.p.lang),
@@ -194,11 +194,7 @@ function dailyMenu() {
 let releaseCard;
 async function scoreCard() {
   const daily = !!g.date;
-  const title = daily
-    ? t("daily") + " · " + dateLabel(g.date)
-    : g.arcade
-      ? "Arcade"
-      : t("Classica|Classic");
+  const title = daily ? t("daily") + " · " + dateLabel(g.date) : "Arcade";
   const summary = t("wins") + "  " + g.wins + " / " + g.n;
   const rounds = daily
     ? Array.from({ length: g.limit }, (_, i) => g.rounds[i] ?? null)
@@ -276,8 +272,7 @@ async function scoreCard() {
   }
 }
 
-function arcadeMenu() {
-  const saved = db.arcade.g;
+function powerGuide() {
   panel(
     "Arcade",
     item("record", db.arcade.s.record) +
@@ -302,31 +297,12 @@ function arcadeMenu() {
       t(
         "Dal secondo quadrato a punti consecutivo: ×2, ×3, ×5, poi ×10. Una perdita azzera la serie.|Starting with the second consecutive scoring square: ×2, ×3, ×5, then ×10. A miss resets the streak.",
       ) +
-      "</p>" +
-      button(
-        "launch",
-        saved && saved.phase !== "over" ? "resume" : "play",
-        "cta",
-      ) +
-      (saved?.phase === "over"
-        ? button("lastArc", "Risultato|Result", "small")
-        : ""),
-    {
-      launch: () => {
-        if (!saved || saved.phase === "over") newArcade();
-        else {
-          g = saved;
-          game();
-        }
-      },
-      lastArc: () => {
-        g = saved;
-        over(false);
-      },
-    },
+      "</p>",
+    { back: settings },
   );
 }
 function newArcade() {
+  db.tutorial = false;
   g = db.arcade.g = arcadeRun(
     crypto.getRandomValues(new Uint32Array(1))[0],
     db.arcade.s,
@@ -616,10 +592,10 @@ function modeButton(id, key, index, run, style = "dailyLink") {
 function home() {
   busy = false;
   practice = null;
-  g = db.g;
+  g = db.arcade.g;
   paused = false;
   if (g?.phase === "over") {
-    g = db.g = null;
+    g = db.arcade.g = null;
     save(db);
   }
   let resume = !!g;
@@ -635,19 +611,18 @@ function home() {
       "<div><small>" +
       t("record").toUpperCase() +
       "</small>" +
-      num(db.s.record) +
+      num(db.arcade.s.record) +
       '</div></div><div class="modes">' +
-      modeButton(resume ? "resume" : "play", "Classica|Classic", 27, g, "cta") +
+      modeButton(resume ? "resume" : "play", "Arcade", 29, g, "cta") +
       modeButton("daily", "daily", 28, db.daily.g) +
-      modeButton("arcade", "Arcade", 29, db.arcade.g) +
       "</div><footer>© 2026 Varisco Nicoló</footer>",
     "home",
   );
-  bind({ daily: dailyMenu, arcade: arcadeMenu, resume: game, play: newGame });
+  bind({ daily: dailyMenu, resume: game, play: newArcade });
 }
 function showStats(index) {
-  const sources = [db, db.daily, db.arcade],
-    names = ["Classica|Classic", "daily", "Arcade"];
+  const sources = [db.arcade, db.daily],
+    names = ["Arcade", "daily"];
   panel(
     "stats",
     '<div class="actions">' +
@@ -659,7 +634,6 @@ function showStats(index) {
     {
       stat0: () => showStats(0),
       stat1: () => showStats(1),
-      stat2: () => showStats(2),
     },
   );
   $("#stat" + index).setAttribute("aria-pressed", "true");
@@ -687,6 +661,7 @@ function settings() {
     "settings",
     body +
       button("rules") +
+      button("powerGuide", "Potenziamenti Arcade|Arcade powers", "small") +
       button("tutorial", "Tutorial", "small") +
       '<div class="actions">' +
       button("exportData", "Esporta|Export", "small") +
@@ -700,6 +675,7 @@ function settings() {
     {
       ...actions,
       rules,
+      powerGuide,
       privacy: () =>
         panel("Privacy", "<article>" + privacyText(db.p.lang) + "</article>", {
           back: settings,
@@ -800,15 +776,8 @@ window.addEventListener("offline-ready", () => {
   offlineInfo();
   applyUpdate();
 });
-function newGame() {
-  db.tutorial = false;
-  g = db.g = start(crypto.getRandomValues(new Uint32Array(1))[0], db.s);
-  save(db);
-  game();
-}
 function pause() {
   paused = true;
-  const classic = !practice && !g.arcade && !g.date;
   const shortcut = (id, index, label = id) =>
     '<button id="' + id + '">' + img(index) + t(label) + "</button>";
   render(
@@ -827,13 +796,13 @@ function pause() {
       (g.lastSquare
         ? button("review", "Ultimo quadrato|Last square", "small")
         : "") +
-      (classic ? button("restart", "Nuova partita|New game", "small") : "") +
+      (g.arcade ? button("restart", "Nuova partita|New game", "small") : "") +
       button("menu"),
   );
   bind({
     resume: game,
     settings,
-    stats: () => showStats(g.arcade ? 2 : g.date ? 1 : 0),
+    stats: () => showStats(g.date ? 1 : 0),
     palette: () => themeMenu(pause),
     progress: progressMenu,
     restart: () =>
@@ -841,7 +810,7 @@ function pause() {
         "Nuova partita?|New game?",
         t("Sostituire la partita salvata?|Replace the saved game?") +
           button("yes", "play", "cta"),
-        { yes: newGame },
+        { yes: newArcade },
       ),
     menu: home,
     review: () => reviewSquare(g.lastSquare, pause),
@@ -880,7 +849,7 @@ function over(sound = true) {
   );
   bind({
     share: scoreCard,
-    again: g.arcade ? newArcade : newGame,
+    again: newArcade,
     menu: home,
     review: () => reviewSquare(g.bestSquare, () => over(false)),
   });

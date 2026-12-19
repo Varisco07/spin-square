@@ -20,7 +20,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     p.tap("#play")
     p.evaluate("""() => {
       const d=JSON.parse(localStorage['spin-square-v1']);
-      Object.assign(d.g,{phase:'choose',n:11,reels:[6,6,6,1,1,1,0,0,0]});
+      Object.assign(d.arcade.g,{phase:'choose',n:11,reels:[6,6,6,1,1,1,0,0,0]});
       localStorage['spin-square-v1']=JSON.stringify(d)
     }""")
     p.reload()

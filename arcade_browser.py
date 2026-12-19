@@ -23,7 +23,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=Path(__file__).
     p.touchscreen.tap(195,180);p.touchscreen.tap(195,180)
     assert p.evaluate("window.visualViewport.scale") == 1
     assert p.evaluate("!document.body.dispatchEvent(new MouseEvent('dblclick',{cancelable:true,bubbles:true}))")
-    p.tap('#arcade');shot("info");p.tap('#launch');p.tap('#speed')
+    p.tap('#play');p.tap('#pause');p.tap('#settings');p.tap('#powerGuide');shot('info');p.tap('#back');p.tap('#back');p.tap('#resume');p.tap('#speed')
     p.tap('.lever');p.wait_for_selector('.row')
     p.tap('#life');assert db()['arcade']['g']['lives']==4
     p.tap('#reroll');p.wait_for_selector('.row')
@@ -60,12 +60,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=Path(__file__).
     assert db()['arcade']['s']['total']==1 and db()['s']['total']==0
     p.tap('#pause');p.tap('#review');shot('review')
     p.tap('#back');p.tap('#stats')
-    assert p.get_attribute('#stat2','aria-pressed') == 'true'
+    assert p.get_attribute('#stat0','aria-pressed') == 'true'
     p.tap('#back');p.tap('#progress');shot('goals')
     p.evaluate("""()=>{let d=JSON.parse(localStorage['spin-square-v1']); d.progress.balance=3000;localStorage['spin-square-v1']=JSON.stringify(d)}""")
-    p.reload();p.tap('#arcade');p.tap('#launch');p.tap('#pause');p.tap('#progress');p.tap('#themes');p.tap('#theme1');p.tap('#buy')
+    p.reload();p.tap('#resume');p.tap('#pause');p.tap('#progress');p.tap('#themes');p.tap('#theme1');p.tap('#buy')
     assert db()['progress']['balance']==500
-    p.reload();p.tap('#arcade');p.tap('#launch');shot('theme')
+    p.reload();p.tap('#resume');shot('theme')
     assert db()['progress']['theme']==1
     assert not errors,errors
     print('Arcade touch and desktop OK')
