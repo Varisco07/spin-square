@@ -1,0 +1,6 @@
+# Keep the deployed bytes identical to the ones hashed by build.mjs.
+*.js text eol=lf
+*.mjs text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.webmanifest text eol=lf
