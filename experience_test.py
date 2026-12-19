@@ -25,6 +25,25 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     def state():
         return p.evaluate("JSON.parse(localStorage['spin-square-v1'])")
     p=open_game()
+    p.wait_for_selector("#skip")
+    assert "valgono uguale" in p.inner_text(".tutorial")
+    assert state()["s"]["games"]==0 and state()["g"] is None
+    p.wait_for_timeout(1100)
+    p.screenshot(path="/workspace/Tutorial.png")
+    p.tap("#speed")
+    for _ in range(2):
+        p.tap(".lever")
+        p.locator(".row").nth(1).tap()
+    p.tap(".lever")
+    for i,score in enumerate(["600","1200","100"]):
+        p.locator(".row").nth(i).hover()
+        assert score in p.inner_text(".hint").replace(".", "")
+    p.locator(".row").nth(1).click()
+    p.wait_for_selector("#play")
+    assert state()["s"]["games"]==0 and state()["progress"]["balance"]==0
+    p.reload()
+    p.wait_for_selector("#play")
+    assert not p.locator("#skip").count()
     p.tap('#play')
     p.tap('.lever')
     assert p.is_disabled('#speed')

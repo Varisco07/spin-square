@@ -33,6 +33,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
         p.reload()
         p.tap('#resume')
     p = open_game()
+    p.tap('#skip')
     p.tap('#settings')
     p.tap('#left')
     p.tap("#rules")

@@ -42,6 +42,8 @@ export const labels = {
   loss: "Nessuna combinazione · −1 vita|No match · −1 life",
   guide:
     "Tieni premuta una riga per l’anteprima. Giro ×2 velocizza rulli e risultati. Aziona la leva e scegli una riga intera. Riempi prima il centro, poi la parte alta e infine quella bassa.|Hold a row to preview. Spin ×2 speeds up reels and results. Pull the lever and choose a whole row. Fill the middle, top, then bottom.",
+  values:
+    "Tutti i simboli valgono uguale. Un tris di ciliegie e uno di diamanti valgono entrambi 100 punti. Prima di scegliere l’ultima riga, tienila premuta o passaci sopra con il mouse per confrontare i punti.|All symbols are worth the same. Three cherries in a line score 100, just like three diamonds. Hold or hover over each final row to compare scores.",
   points:
     "Ogni tris in riga, colonna o diagonale vale 100 punti. Cinque uguali ovunque valgono 200, più 50 per ogni altro simbolo uguale.|Each horizontal, vertical or diagonal line of three scores 100. Five identical symbols anywhere score 200, plus 50 per extra symbol.",
   combo:

@@ -581,7 +581,7 @@ function flyPoints(amount) {
 
 function training() {
   practice = fresh().s;
-  g = start(42, practice);
+  g = start(984904, practice);
   game();
 }
 function modeButton(id, key, index, run, style = "dailyLink") {
@@ -608,6 +608,7 @@ function modeButton(id, key, index, run, style = "dailyLink") {
   );
 }
 function home() {
+  busy = false;
   practice = null;
   g = db.g;
   paused = false;
@@ -808,8 +809,9 @@ function settings() {
 function rules() {
   panel(
     "rules",
-    ["guide", "points", "combo"].map((k) => "<p>" + t(k) + "</p>").join("") +
-      button("example", "Vedi esempio|View example", "small"),
+    ["guide", "values", "points", "combo"]
+      .map((k) => "<p>" + t(k) + "</p>")
+      .join("") + button("example", "Vedi esempio|View example", "small"),
     {
       back: settings,
       example: () =>
@@ -978,7 +980,7 @@ function game() {
       (g.arcade
         ? '<div class="tools"></div>'
         : practice
-          ? '<div class="tutorial"><span></span>' +
+          ? '<div class="tutorial"><span aria-live="polite"></span>' +
             button("skip", "skip", "small") +
             "</div>"
           : ""),
@@ -1065,20 +1067,36 @@ function refresh() {
     )
     .join("");
   hint(ready ? "pull" : "choose");
-  if ($(".tutorial"))
-    $(".tutorial span").innerHTML =
-      (ready && !count()
-        ? '<span class="example">' + img(1).repeat(3) + "</span> "
-        : "") +
-      (!ready
-        ? t("Tieni premuto per vedere|Hold to preview")
-        : t(
-            [
-              "3 in linea o 5 uguali|3 in line or 5 alike",
-              "Completa il quadrato|Fill the square",
-              "Senza combinazioni perdi una vita|No match costs a life",
-            ][Math.min(2, count())],
-          ));
+  if ($(".tutorial")) {
+    const step = count();
+    const text = $(".tutorial span");
+    if (ready && !step) {
+      text.innerHTML =
+        t("Tutti i simboli valgono uguale.|All symbols are worth the same.") +
+        '<span class="example" aria-hidden="true">' +
+        img(0).repeat(3) +
+        " = " +
+        img(1).repeat(3) +
+        " = " +
+        config.triple +
+        " pt</span>";
+    } else {
+      text.textContent = t(
+        (ready
+          ? [
+              "",
+              "Tre in linea valgono 100 punti, anche in diagonale.|Three in a line score 100, even diagonally.",
+              "Cinque uguali ovunque valgono 200 punti.|Five alike anywhere score 200 points.",
+            ]
+          : [
+              "Tocca una riga intera. Andrà al centro.|Tap a row to place it in the middle.",
+              "Tieni premuta una riga per provarla in alto.|Hold a row to preview it at the top.",
+              "Tieni premuto per vedere i punti. Tocca per scegliere.|Hold to see points. Tap to choose.",
+              "Senza combinazioni perdi una vita.|No match costs a life.",
+            ])[step],
+      );
+    }
+  }
   if (!ready && g.phase === "choose")
     range(3).forEach((i) => {
       let b = document.createElement("button");
@@ -1444,12 +1462,14 @@ async function resolveSquare() {
     function tick(now) {
       if (
         skipped ||
-        g.phase !== "result" ||
+        g?.phase !== "result" ||
         g.result !== r ||
         !scoreNode.isConnected
       )
         return;
-      let p = db.p.reduce ? 1 : Math.min(1, Math.max(0, (now - begin) / 470));
+      let p = db.p.reduce
+        ? 1
+        : Math.min(1, Math.max(0, (now - begin) / (db.p.fast ? 260 : 470)));
       scoreNode.textContent = num(g.score - Math.round(r.points * (1 - p)));
       if (p < 1) requestAnimationFrame(tick);
     }
@@ -1510,7 +1530,15 @@ document.addEventListener("keydown", (event) => {
   }
 });
 if (g?.phase === "over") over();
-else home();
+else if (
+  db.tutorial &&
+  [db, db.daily, db.arcade].every((mode) => !mode.g && !mode.s.games)
+) {
+  // Mark the visit before practice so reloading never traps a new player.
+  db.tutorial = false;
+  save(db);
+  training();
+} else home();
 
 function trackDaily() {
   if (!g.date) return;

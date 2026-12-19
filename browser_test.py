@@ -4,6 +4,7 @@ with sync_playwright() as pw:
  p=b.new_page(viewport={'width':390,'height':844},has_touch=True)
  p.on('pageerror',lambda e: print(e))
  p.goto('http://127.0.0.1:8081/')
+ p.tap('#skip')
  p.context.set_offline(True)
  p.wait_for_timeout(500)
  p.screenshot(path='/tmp/home.jpg')

@@ -16,6 +16,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=Path(__file__).
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.goto(f'http://127.0.0.1:{server.server_port}/')
     p.wait_for_selector('html[data-offline="ready"]')
+    p.tap('#skip')
     p.context.set_offline(True)
     def db():return p.evaluate("JSON.parse(localStorage['spin-square-v1'])")
     def shot(name):

@@ -27,6 +27,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
         else:
             assert not page.locator("#intro").is_visible()
         page.wait_for_selector("#intro",state="hidden")
+        page.tap("#skip")
         page.tap("#settings")
         page.tap("#privacy")
         assert "GitHub Pages" in page.inner_text("article")

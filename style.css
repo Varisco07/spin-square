@@ -467,8 +467,13 @@ header img {
   font-size: 3.5cqw;
   min-height: 9cqw;
 }
+.tutorial .example {
+  display: block;
+  color: white;
+  white-space: nowrap;
+}
 .example img {
-  width: 3.5cqw;
+  width: 1.15em;
   vertical-align: middle;
 }
 .reduce *,

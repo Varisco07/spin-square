@@ -18,6 +18,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=Path(__file__).
         p.wait_for_timeout(320)
         p.screenshot(path='/tmp/arc-'+name+'.png')
         print(name,p.evaluate("Array.from(document.querySelectorAll('button,.panel,.home,.play')).filter(e=>e.getBoundingClientRect().bottom>innerHeight+1||e.getBoundingClientRect().top< -1||e.scrollHeight>e.clientHeight+1).map(e=>[e.id,e.className,e.scrollHeight,e.clientHeight])"))
+    p.tap('#skip')
     shot("menu")
     p.touchscreen.tap(195,180);p.touchscreen.tap(195,180)
     assert p.evaluate("window.visualViewport.scale") == 1
