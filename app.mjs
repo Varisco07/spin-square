@@ -1,16 +1,18 @@
+import { invite, parseInvite } from "./challenge.mjs";
 import { privacyText } from "./privacy.mjs";
 import { sweets } from "./candy.mjs";
-import { goals, earn, equip, themes, candyTheme } from "./progress.mjs";
+import { goals, earn, equip, themes, candyTheme, advanceWorld } from "./progress.mjs";
 import { today, openDaily, finishDaily } from "./daily.mjs";
 import { makeCard } from "./card.mjs";
 import { rollColumns } from "./reels.mjs";
 import {
+  stats,
   config,
   distribution,
   tripleValue,
   arcadeRun,
   usePower,
-  scoreFor,
+  scoreFor, targetFor,
   wild,
   mark,
   evaluate,
@@ -54,6 +56,7 @@ const item = (k, v) =>
   '<div class="item">' + t(k) + "<b>" + num(v) + "</b></div>";
 const candyActive = () => !practice && db.progress.theme === candyTheme;
 function render(content, c = "panel") {
+  clearInterval(clock);
   clearTimeout(autoTimer);
   if (releaseCard) {
     releaseCard();
@@ -67,8 +70,10 @@ function render(content, c = "panel") {
   );
   document.body.style.setProperty(
     "--pink",
-    ["#ff37bc", "#ff7256", "#31caff", "#ae78ff", "#ff78ac"][db.progress.theme],
+    ["#ff37bc", "#ff7256", "#31caff", "#ae78ff", "#ff78ac", "#c392ff", "#1fe4df"][db.progress.theme],
   );
+  document.body.classList.toggle("space", db.progress.theme === 5);
+  document.body.classList.toggle("ocean", db.progress.theme === 6);
   document.body.classList.toggle("custom", !!db.progress.theme);
   document.body.classList.toggle("candy", candyActive());
   document.documentElement.lang = db.p.lang ? "en" : "it";
@@ -109,11 +114,11 @@ function panel(title, body, actions) {
   bind({ back: paused ? pause : home, ...actions });
 }
 const activeStats = () =>
-  practice || (g?.arcade ? db.arcade.s : g?.date ? db.daily.s : db.s);
+  practice || (g?.mode ? db[g.mode] : g?.arcade ? db.arcade.s : g?.date ? db.daily.s : db.s);
 const squareLabel = () =>
   practice
     ? "Tutorial"
-    : g.date
+    : g.mode ? (g.mode === "blitz" ? "Blitz · " + g.n : t("Amici|Friends") + " · " + g.n + "/5") : g.date
       ? t("Sfida|Daily") + " · " + g.n + " / " + g.limit
       : (g.arcade ? "Arcade · " : t("square") + " ") +
         g.n +
@@ -123,6 +128,116 @@ const dateLabel = (date) =>
     db.p.lang ? "en-GB" : "it-IT",
     { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" },
   );
+const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+let clock, deadline;
+function blitzMenu() {
+  panel("Blitz", item("record", db.blitz?.record || 0) +
+    "<p>" + t("90 secondi, vite infinite. Scegli le righe prima dello zero. Punti doppi per i quadrati chiusi negli ultimi 10 secondi. Un tris di 7 vale 777 punti extra!|90 seconds, unlimited lives. Double points for squares finished in the last 10 seconds. A line of sevens earns 777 bonus points!") +
+    "</p>" + button("go", "Inizia · 90 s|Start · 90 s","cta"), {go: () => startExtra("blitz")});
+}
+function inviteField(code) {
+  return '<div class="invite"><input readonly id="invite" aria-label="Codice" value="'+code+'">' +
+    button("copy","Copia codice|Copy code","small") +
+    (location.protocol.startsWith("http") ? button("link","Copia link|Copy link","small") : "") +
+    '</div><small id="copied" role="status"></small>';
+}
+async function copyInvite(link) {
+  const field = $("#invite");
+  const text = (link ? location.href.split("#")[0]+"#" : "") + field.value.split("#").pop();
+  try {
+    await navigator.clipboard.writeText(text);
+    if (field.isConnected) $("#copied").textContent = t("Copiato!|Copied!");
+  } catch {
+    field.value = text;
+    field.select();
+    $("#copied").textContent = t("Copia il testo selezionato|Copy the selected text");
+    field.onblur = () => {field.value = text.split("#").pop()};
+  }
+}
+function friendsMenu(challenge) {
+  const {seed, target} = challenge || {seed: randomSeed(), target: null};
+  panel("Sfida amici|Friends",
+    "<p>"+t("5 quadrati, stessi rulli per tutti. Nessuna eliminazione. Invia il codice prima di giocare o a fine partita per includere il punteggio da battere.|5 squares, identical reels, no elimination. Send the code now or after playing to include your score.")+"</p>"+
+    (target == null ? "" : item("Da battere|Target",target)) +
+    inviteField(invite(seed,target)) +
+    button("go","Gioca la sfida|Play challenge","cta") +
+    '<form id="joinForm"><input id="code" maxlength="512" aria-label="Codice sfida" placeholder="'+t("Incolla codice o link|Paste code or link")+'">'+
+    button("join","Entra|Join","small")+'</form><small role="alert" id="err"></small>',
+    {copy:()=>copyInvite(false),link:()=>copyInvite(true),go:()=>startExtra("friends",seed,target)});
+  $("#joinForm").onsubmit=e=>{
+    e.preventDefault();
+    const entry = parseInvite($("#code").value);
+    if (entry) friendsMenu(entry);
+    else $("#err").textContent=t("Codice non valido|Invalid code");
+  };
+}
+function startExtra(mode,seed=randomSeed(),target=null) {
+  db[mode] ??= stats();
+  db.tutorial=false;
+  g=start(seed,db[mode]);
+  g.mode=mode;
+  g.target=target;
+  g.autoSpin=true;
+  if(mode==="blitz") g.remaining=90000;
+  else g.limit=5;
+  save(db);
+  game();
+}
+function expired() {
+  return g?.mode==="blitz" && !paused && performance.now() >= deadline;
+}
+function tickClock() {
+  if (!$("#timer")) return;
+  const left=Math.max(0,deadline-performance.now());
+  $("#timer").textContent=Math.ceil(left/1000)+"s";
+  $("#timer").classList.toggle("urgent",left<=10000);
+  if (left<=10000 && !g.sprint && !busy) {
+    g.sprint=true;
+    fx("combo",14);
+    const hover=all(".row").findIndex(el=>el.classList.contains("chosen"));
+    if (hover>=0) paintBoard(hover);
+  }
+  if (g.sprint) {
+    $(".play").classList.add("sprint");
+    $(".tag span").textContent=squareLabel()+" · SPRINT ×2";
+  }
+  if (!left && !busy) finishBlitz();
+}
+function finishBlitz() {
+  clearInterval(clock);
+  g.phase="over";
+  save(db);
+  over();
+}
+function extraPause() {
+  if(expired()) return finishBlitz();
+  if(!paused && g.mode==="blitz") g.remaining=Math.max(0,deadline-performance.now());
+  paused=true;
+  render("<h1>"+t("pause")+"</h1>"+item("score",g.score)+
+    button("resume","resume","cta")+button("quit","Abbandona partita|Leave game","small"));
+  bind({resume:game,quit:()=>panel("Uscire?|Leave?",t("La partita in corso andrà persa.|Your current run will be lost.")+button("yes","menu"),{yes:home,back:extraPause})});
+}
+function extraReport() {
+  const timed=g.mode==="blitz", delta=g.score-g.target;
+  const title=timed?"Blitz · "+t("Tempo scaduto|Time up"):g.target==null?t("Sfida conclusa|Challenge complete"):delta===0?t("Pareggio|Draw"):delta>0?t("Hai vinto!|You win!"):t("Hai perso|You lost");
+  render("<h1>"+title+"</h1>"+'<div class="report">'+item("score",g.score)+
+    (timed?item("record",db.blitz.record):g.target!=null?item("Avversario|Opponent",g.target):item("total",g.n))+"</div>"+
+    bestSquareReport(g.bestSquare)+
+    (timed?button("share","share","small"):"<small>"+t("Sfida un amico a batterti|Challenge a friend")+"</small>"+inviteField(invite(g.seed,g.score)))+
+    button("again","again","cta")+button("menu"));
+  bind({menu:home,share:scoreCard,copy:()=>copyInvite(false),link:()=>copyInvite(true),
+    again:()=>timed?startExtra("blitz"):startExtra("friends",g.seed,g.target)});
+}
+function jackpot(board) {
+  hint("777  ·  JACKPOT  +777");
+  fx("perfect",60);
+  burst(board,24,[asset(31)]);
+  animate($(".hint"),pop,350);
+  board.classList.add("jackpot");
+  setTimeout(()=>board.classList.remove("jackpot"),850);
+}
+
+
 function dailyMenu() {
   const date = today(),
     run = db.daily.g,
@@ -203,7 +318,7 @@ function bestCombo() {
 const comboLabel = "Miglior combo|Best combo";
 async function scoreCard() {
   const daily = !!g.date;
-  const title = daily ? t("daily") + " · " + dateLabel(g.date) : "Arcade";
+  const title = g.mode==="blitz" ? "Blitz" : daily ? t("daily") + " · " + dateLabel(g.date) : "Arcade";
   const summary = t(comboLabel) + "  ×" + bestCombo();
   const rounds = daily
     ? Array.from({ length: g.limit }, (_, i) => g.rounds[i] ?? null)
@@ -316,6 +431,7 @@ function newArcade() {
     crypto.getRandomValues(new Uint32Array(1))[0],
     db.arcade.s,
   );
+  g.missions = true;
   save(db);
   game();
 }
@@ -344,22 +460,22 @@ function themeMenu(returnTo = home) {
     "Stili|Styles",
     item("Punti disponibili|Available points", pr.balance) +
       themes.map(([name, price, ink, tile, rim, accent, wash], i) => {
-        const owned = pr.owned.includes(i);
+        const owned = price === 0 || pr.owned.includes(i);
         const locked = !owned && (price === null || pr.balance < price);
         const label = pr.theme === i ? t("✓ Attivo|✓ Active")
           : owned ? t("Usa|Use")
-          : price === null ? t("9 uguali o 3 tris orizzontali|9 alike or 3 horizontal lines")
+          : price === null ? (i === candyTheme ? "" : t(themes[i-1][0]) + " · ") + t("9 uguali o 3 tris orizzontali|9 alike or 3 horizontal lines")
           : num(price) + " pt";
-        const icons = i === candyTheme
-          ? candyImages.slice(0,3).map(src => '<img alt="" src="' + src + '">').join("")
+        const icons = packs[i]
+          ? packs[i].images.slice(0,3).map(src => '<img alt="" src="' + src + '">').join("")
           : [0,1,2].map(n => img(n)).join("");
         return '<button class="styleCard" id="theme' + i +
           '" aria-pressed="' + (pr.theme === i) +
           '" style="--sample:' + tile + ';--tint:' + accent + ';--base:' + ink +
           ';--glow:' + wash + ';--edge:' + rim + '"' + (locked ? " disabled" : "") +
-          '><span class="sample">' + icons + '</span><span>' + name +
+          '><span class="sample">' + icons + '</span><span>' + t(name) +
           '<b>' + label + '</b></span></button>';
-      }).join("") + '<small>' + t("I quadrati a punti sbloccano nuovi stili.|Score on squares to unlock styles.") + '</small>',
+      }).join("") + '<small>' + t("Candy → Spazio → Oceano. Ripeti la combinazione nel mondo precedente.|Candy → Space → Ocean. Repeat the pattern in the previous world.") + '</small>',
     { back: returnTo },
   );
   themes.forEach(([name, price], i) => {
@@ -371,7 +487,7 @@ function themeMenu(returnTo = home) {
           themeMenu(returnTo);
         }
       };
-      if (pr.owned.includes(i)) apply();
+      if (price === 0 || pr.owned.includes(i)) apply();
       else
         panel(
           name,
@@ -531,6 +647,9 @@ function formula(r) {
     r.mult +
     (r.combo > 1 ? " × " + r.combo : "") +
     (r.double > 1 ? " × 2" : "") +
+    (r.sprint ? " × 2" : "") +
+    (r.collected ? " + 400" : "") +
+    (r.jackpot ? " + 777" : "") +
     " = +" +
     num(r.points)
   );
@@ -614,8 +733,9 @@ function home() {
       '</div></div><div class="modes">' +
       modeButton(resume ? "resume" : "play", "Arcade", 29, g, "cta") +
       modeButton("daily", "daily", 28, db.daily.g) +
+      '<div class="extraModes"><button id="blitz">'+img(2)+'Blitz <small>90s</small></button><button id="friends">'+img(1)+t("Sfida amici|Friends")+'</button></div>' +
       '</div><button id="palette">' + img(30) + '<span>' +
-      t("Stili|Styles") + '<small>' + themes[db.progress.theme][0] +
+      t("Stili|Styles") + '<small>' + t(themes[db.progress.theme][0]) +
       '</small></span><span class="swatches">' +
       themes.map(([, , , , , accent, wash], i) =>
         '<i class="' + (i === db.progress.theme ? 'active' : '') +
@@ -625,7 +745,7 @@ function home() {
       '</div><footer>© 2026 Varisco Nicoló</footer>',
     "home",
   );
-  bind({ daily: dailyMenu, resume: game, play: newArcade, palette: () => themeMenu(home), stats: () => showStats(0), progress: progressMenu });
+  bind({ blitz: blitzMenu, friends: () => friendsMenu(), daily: dailyMenu, resume: game, play: newArcade, palette: () => themeMenu(home), stats: () => showStats(0), progress: progressMenu });
 }
 function showStats(index) {
   const sources = [db.arcade, db.daily],
@@ -758,8 +878,8 @@ function rules() {
   panel(
     "rules",
     ["guide", "values", "points", "combo"]
-      .map((k) => "<p>" + (k === "values" && candyActive() ? t("Tris di 7 = 500 punti. Tris di ciambelle = 300. Cupcake e cioccolato entrano ai quadrati 5 e 11.|Sevens score 500 and donuts 300. Cupcakes and chocolate appear at squares 5 and 11.") : t(k)) + "</p>")
-      .join("") + "<p>" + t("Auto Spin aziona solo la leva. Scegli tu la riga. Fai 9 uguali o 3 tris orizzontali nello stesso quadrato per attivare Candy.|Auto Spin pulls the lever. You pick the row. Get 9 alike or 3 horizontal lines in one square to activate Candy.") + "</p>" + button("example", "Vedi esempio|View example", "small"),
+      .map((k) => "<p>" + (k === "values" && pack() && !candyActive() ? t("Il 7 vale 500 punti. Tocca la legenda per scoprire gli altri valori.|Sevens score 500. Tap the legend for all values.") : k === "values" && candyActive() ? t("Tris di 7 = 500 punti. Tris di ciambelle = 300. Cupcake e cioccolato entrano ai quadrati 5 e 11.|Sevens score 500 and donuts 300. Cupcakes and chocolate appear at squares 5 and 11.") : t(k)) + "</p>")
+      .join("") + "<p>" + t("Arcade · Raccogli 3 simboli indicati in qualsiasi posizione per +400 punti. Il jolly non conta. Un tris di 7 vale +777 una volta per quadrato in Arcade, Blitz e Sfida amici. Auto Spin aziona solo la leva. Scegli tu la riga. Fai 9 uguali o 3 tris orizzontali nello stesso quadrato per passare al mondo successivo. Candy → Spazio → Oceano.|Arcade · Collect 3 target symbols anywhere for +400. Wilds do not count. Three sevens award +777 once per square in Arcade, Blitz and Friends. Auto Spin pulls the lever. You pick the row. Get 9 alike or 3 horizontal lines in one square to advance. Candy → Space → Ocean.") + "</p>" + button("example", "Vedi esempio|View example", "small"),
     {
       back: settings,
       example: () =>
@@ -786,6 +906,7 @@ window.addEventListener("offline-ready", () => {
   applyUpdate();
 });
 function pause() {
+  if(g.mode) return extraPause();
   paused = true;
   render(
     "<h1>" + t(g.date ? "daily" : "pause") + "</h1>" +
@@ -811,7 +932,7 @@ function pause() {
 function bestSquareReport(square) {
   if (!square) return "";
   const result = square.result || evaluate(square.cells);
-  const hits = new Set([...result.matches.flat(), ...result.group]);
+  const hits = new Set([...result.matches.flat(), ...result.group, ...(result.collected || [])]);
   return (
     '<figure class="bestSquare"><figcaption>' +
     t("Miglior quadrato|Best square") + " · " +
@@ -824,6 +945,7 @@ function bestSquareReport(square) {
 function over(sound = true) {
   busy = false;
   if (sound) fx("over", 100);
+  if(g.mode) return extraReport();
   render(
     "<h1>" +
       (g.date
@@ -865,10 +987,16 @@ const symbols = [
 const symbolName = (v) =>
   v === wild
     ? t("Jolly|Wild")
-    : t((candyActive() ? sweets : symbols)[v >= mark ? v - mark : v]) + (v >= mark ? " ×2" : "");
-const candyImages = sweets.slice(0, 6).map((_, i) => asset("candy" + i));
-const symbolImage = (id) => candyActive() && candyImages[id]
-  ? '<img alt="" src="' + candyImages[id] + '">'
+    : t((pack()?.names || symbols)[v >= mark ? v - mark : v]) + (v >= mark ? " ×2" : "");
+const sprites = (prefix,names) => ({names, images:range(6).map(i=>asset(prefix+i))});
+const packs = {
+  4:sprites("candy",sweets),
+  5:sprites("space",["Razzo|Rocket","Saturno|Saturn","Stella cadente|Shooting star","UFO","Cristallo|Crystal","Astronauta|Astronaut","Sette|Seven"]),
+  6:sprites("sea",["Granchio|Crab","Perla|Pearl","Stella marina|Starfish","Tartaruga|Turtle","Polpo|Octopus","Tesoro|Treasure","Sette|Seven"])
+};
+const pack = () => !practice && packs[db.progress.theme];
+const symbolImage = (id) => pack()?.images?.[id]
+  ? '<img alt="" src="' + pack().images[id] + '">'
   : img(id === 6 ? 31 : id);
 const ranked = () => distribution(g.n).sort((a, b) => b.points - a.points);
 function updateLegend() {
@@ -959,6 +1087,8 @@ function hint(k) {
   $(".hint").textContent = t(k);
 }
 function hearts() {
+  if(g.mode==="blitz") return '<span id="timer"></span>';
+  if(g.mode==="friends") return g.target==null ? "∞" : "⚑ "+num(g.target);
   if (g.lives > config.lives) return img(20) + " × " + g.lives;
   return range(config.lives)
     .map((i) => img(20, i >= g.lives ? "dead" : ""))
@@ -986,6 +1116,7 @@ function game() {
       "<span>" +
       squareLabel() +
       "</span>" +
+      (g.missions ? '<div id="quest"></div>' : "") +
       (g.date ? '<div id="rounds"></div>' : "") +
       '<button id="speed"></button>' +
       '</div><div class="board"><div class="grid"></div><button id="legend"></button></div><div class="hint" aria-live="polite"></div><div class="machine"><div class="grid"></div><button class="lever" aria-label="' +
@@ -1005,6 +1136,7 @@ function game() {
           : ""),
     "play",
   );
+  if(g.mode==="blitz"){deadline=performance.now()+g.remaining;clock=setInterval(tickClock,80);tickClock()}
   trackDaily();
   bind({
     pause,
@@ -1027,6 +1159,7 @@ function game() {
     };
   }
   speedLabel();
+  $("#speed").hidden=g.mode==="blitz";
   $("#speed").onclick = () => {
     if (busy) return;
     db.p.fast = !db.p.fast;
@@ -1081,7 +1214,7 @@ function scheduleAuto() {
   clearTimeout(autoTimer);
   const canRoll = () => g?.autoSpin && !practice && !busy && !paused && !document.hidden && $("#autoSpin") && g.phase === "ready";
   if (!canRoll()) return;
-  autoTimer = setTimeout(() => { if (canRoll()) roll(); }, db.p.fast ? 260 : 510);
+  autoTimer = setTimeout(() => { if (canRoll()) roll(); }, g.mode==="blitz" ? 300 : db.p.fast ? 260 : 510);
 }
 document.addEventListener("visibilitychange", scheduleAuto);
 function refresh() {
@@ -1107,7 +1240,7 @@ function refresh() {
         "</div>",
     )
     .join("");
-  hint(ready ? "pull" : "choose");
+  hint(g.missions && g.n===1 && count()===0 && ready ? "Raccogli 3 simboli indicati · +400|Collect 3 target symbols · +400" : ready ? "pull" : "choose");
   if ($(".tutorial")) {
     const step = count();
     const text = $(".tutorial span");
@@ -1212,12 +1345,19 @@ function paintBoard(row = -1) {
     )
     .join("");
   all(".row").forEach((el, i) => el.classList.toggle("chosen", i === row));
+  if ($("#quest")) {
+    const id=targetFor(g);
+    const count=values.filter(v=>v===id || v===id+mark).length;
+    $("#quest").innerHTML=symbolImage(id)+" "+Math.min(3,count)+"/3 · +400";
+    $("#quest").classList.toggle("done",count>=3);
+    $("#quest").title=t("Raccogli 3 simboli ovunque|Collect 3 anywhere")+" · "+symbolName(id);
+  }
   if (row < 0) return;
   const result = scoreFor(
     g,
     values.map((v, i) => v ?? -10 - i),
   );
-  const ids = new Set([...result.matches.flat(), ...result.group]);
+  const ids = new Set([...result.matches.flat(), ...result.group, ...(result.collected || [])]);
   all(".board .cell").forEach((el, i) =>
     el.classList.toggle("hit", ids.has(i)),
   );
@@ -1291,6 +1431,7 @@ function speedLabel() {
 }
 
 async function roll() {
+  if(expired()) return;
   if (busy || !spin(g)) return;
   lock(true);
   save(db);
@@ -1308,13 +1449,15 @@ async function roll() {
   );
   await wait(db.p.reduce ? 35 : db.p.fast ? 55 : 100);
   fx(db.p.fast || db.p.reduce ? "quick" : "roll");
-  await rollColumns(all(".col"), g.reels, db.p.reduce, cell, db.p.fast);
+  await rollColumns(all(".col"), g.reels, db.p.reduce, cell, g.mode==="blitz" || db.p.fast);
   refresh();
 }
 async function select(i) {
+  if(expired()) return;
   let d = dest();
   if (!busy && g.phase === "choose") paintBoard();
   if (busy || armed || !pick(g, i)) return;
+  if (g.mode==="blitz" && deadline-performance.now()<=10000) g.sprint=true;
   lock(true);
   save(db);
   fx("pick", 14);
@@ -1354,7 +1497,7 @@ async function select(i) {
         );
         return ghost;
       });
-  await wait(db.p.reduce ? 50 : 285);
+  await wait(db.p.reduce ? 90 : 285);
   ghosts.forEach((el) => el.remove());
   fx("land", 12);
   refresh();
@@ -1398,6 +1541,7 @@ function reviewSquare(snapshot, back) {
   const r = snapshot.result || evaluate(snapshot.cells);
   const matches = [...r.matches];
   if (r.group.length) matches.push(r.group);
+  if (r.collected) matches.push(r.collected);
   let index = 0;
   panel(
     snapshot.n ? t("square") + " " + snapshot.n : "Esempio|Example",
@@ -1414,7 +1558,7 @@ function reviewSquare(snapshot, back) {
         : "") +
       "<b>" +
       (r.points
-        ? formula(r) + (r.perfect ? t(" · +1 vita| · +1 life") : "")
+        ? formula(r) + (r.perfect && !g?.mode ? t(" · +1 vita| · +1 life") : "")
         : t("loss")) +
       "</b>",
     { back, prev: () => show(-1), forward: () => show(1) },
@@ -1427,8 +1571,8 @@ function reviewSquare(snapshot, back) {
     all(".board .cell").forEach((el, i) =>
       el.classList.toggle("hit", ids.includes(i)),
     );
-    drawMatch(ids);
-    $("#detail").textContent = matchLabel(ids, r);
+    if(ids !== r.collected) drawMatch(ids);
+    $("#detail").textContent = ids === r.collected ? t("Missione · +400|Mission · +400") : matchLabel(ids, r);
     if ($("#position"))
       $("#position").textContent = index + 1 + " / " + matches.length;
   }
@@ -1470,7 +1614,8 @@ async function resolveSquare() {
   const unpaid = g.phase === "full";
   settle(g, activeStats());
   const previousTheme = db.progress.theme;
-  const unlocked = unpaid && !practice ? earn(db.progress, g) : [];
+  const unlocked = !unpaid || practice ? [] : g.mode
+    ? advanceWorld(db.progress, g.result) : earn(db.progress, g);
   trackDaily();
   g.resultCombo = g.result.combo || 1;
   g.lastSquare = { n: g.n, cells: g.rows.flat(), result: g.result };
@@ -1480,8 +1625,18 @@ async function resolveSquare() {
     board = $(".board"),
     cells = all(".board .cell");
   $("#record small").nextSibling.textContent = num(activeStats().record);
-  if (!r.points) {
-    hint("loss");
+  if (g.mode==="blitz") {
+    if(r.jackpot) jackpot(board);
+    else {
+      fx(r.points?"win":"loss");
+      hint("+" + num(r.points));
+      if(r.points) flyPoints(r.points);
+    }
+    const matches = new Set([...r.matches.flat(),...r.group]);
+    cells.forEach((c,i)=>c.classList.toggle("hit",matches.has(i)));
+    await wait(db.p.reduce ? 330 : r.jackpot ? 1150 : 660);
+  } else if (!r.points) {
+    hint(g.mode ? "0 pt" : "loss");
     fx("loss", 75);
     $("#lives").innerHTML = hearts();
     let heart = all("#lives img")[g.lives] || $("#lives");
@@ -1524,15 +1679,23 @@ async function resolveSquare() {
       animate($(".hint"), pop, 220);
       await delay(240);
     }
+    if(r.collected && !skipped) {
+      for(const i of r.collected) cells[i].classList.add("hit");
+      hint(t("Missione completata · +400|Mission complete · +400"));
+      fx("unlock",25);
+      if(!db.p.reduce) burst(board,14,[pack()?.images?.[targetFor(g)] || asset(targetFor(g)===6?31:targetFor(g))]);
+      await delay(720);
+    }
+    if(r.jackpot && !skipped){jackpot(board);await delay(850)}
     if (r.perfect && !skipped) {
       $("#lives").innerHTML = hearts();
       animate($("#lives"), pop, 560);
-      hint("PERFECT SQUARE · " + t("+1 vita|+1 life"));
+      hint(g.mode ? "PERFECT SQUARE" : "PERFECT SQUARE · " + t("+1 vita|+1 life"));
       fx("perfect", 90);
       cells.forEach((el, i) =>
         animate(el, [{ rotate: "0deg" }, { rotate: "360deg" }], 570, i * 50),
       );
-      burst(board, 42, candyActive() ? candyImages : [asset(2), asset(3), asset(4), asset(5)]);
+      burst(board, 42, pack() ? pack().images : [asset(2), asset(3), asset(4), asset(5)]);
       await delay(1150);
     }
     if (!skipped && r.combo > 1) {
@@ -1578,10 +1741,11 @@ async function resolveSquare() {
     await delay(850);
   }
   $("#score").textContent = num(g.score);
-  $("#lives").innerHTML = hearts();
+  if(g.mode!=="blitz") $("#lives").innerHTML = hearts();
   document.removeEventListener("visibilitychange", hideResult);
   speed.onclick = handler;
   speedLabel();
+  if (expired()) return finishBlitz();
   next(g);
   if (g.date) finishDaily(db.daily);
   if (practice) {
@@ -1591,10 +1755,13 @@ async function resolveSquare() {
   }
   save(db);
   if (g.phase === "over") return over();
-  if (db.progress.theme !== previousTheme || document.body.classList.contains("candy") !== candyActive()) return game();
+  if (db.progress.theme !== previousTheme || document.body.classList.contains("candy") !== candyActive()) {
+    if (g.mode === "blitz") g.remaining = Math.max(0, deadline - performance.now());
+    return game();
+  }
   if ($(".tutorial")) $(".tutorial").remove();
   trackDaily();
-  $(".tag span").textContent = squareLabel();
+  $(".tag span").textContent = squareLabel() + (g.sprint ? " · SPRINT ×2" : "");
   $("#record").innerHTML =
     "<small>" + t("record") + "</small>" + num(activeStats().record);
   refresh();
@@ -1618,7 +1785,9 @@ document.addEventListener("keydown", (event) => {
     }
   }
 });
-if (g?.phase === "over") over();
+const incoming = parseInvite(location.hash.slice(1));
+if(incoming) { friendsMenu(incoming); }
+else if (g?.phase === "over") over();
 else if (
   db.tutorial &&
   [db, db.daily, db.arcade].every((mode) => !mode.g && !mode.s.games)

@@ -52,3 +52,30 @@ for (const [rows, unlock] of [
 }
 assert.equal(g.bestCombo, 10);
 console.log("Candy unlocks and peak combo OK")
+
+const missionRun = arcadeRun(42,stats());
+missionRun.missions = true;
+const scattered = [2,0,1,1,3,2,0,2,3];
+assert.equal(scoreFor(missionRun,scattered).points,400);
+assert.equal(scoreFor({...missionRun,missions:false},scattered).points,0);
+assert.equal(scoreFor({...missionRun,n:2},scattered).points,0);
+missionRun.phase="full";
+missionRun.rows=[scattered.slice(0,3),scattered.slice(3,6),scattered.slice(6)];
+settle(missionRun,stats());
+assert.equal(missionRun.lives,3);
+assert.equal(missionRun.score,400);
+const path = progress();
+assert(!equip(path,5));
+assert(!equip(path,6));
+for(const [i,expected] of [4,4,5,6,6].entries()) {
+  const run = arcadeRun(i,stats());
+  run.phase = "full";
+  run.rows = i===1 ? [[1,1,1],[2,2,2],[0,2,1]] :
+    i===2 ? [[0,0,0],[0,0,0],[0,0,0]] : [[1,1,1],[2,2,2],[0,0,0]];
+  settle(run,stats());
+  earn(path,run);
+  earn(path,run);
+  assert.equal(path.theme,expected);
+}
+assert.deepEqual(path.owned,[0,4,5,6]);
+console.log("Arcade missions and both new themes OK")

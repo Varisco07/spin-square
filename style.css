@@ -1373,3 +1373,45 @@ body.candy::before {background:radial-gradient(ellipse at 50% 40%,#8d285a,transp
 .styleCard b {display:block;color:var(--tint);font-size:3.9cqw;margin-top:1cqw}
 .sample {display:flex;gap:.7cqw;padding:1cqw;border-radius:2cqw;background:var(--base);box-shadow:0 0 0 .4cqw var(--tint),0 0 2cqw var(--edge)}
 .sample img {width:10cqw;height:11cqw;background:var(--sample);border-radius:1.6cqw;padding:.7cqw}
+.home .modes {gap:2.4cqw}
+.extraModes {display:grid;grid-template-columns:1fr 1fr;gap:2cqw}
+.extraModes button {min-height:13cqw;display:flex;align-items:center;justify-content:center;gap:1.5cqw;border:1px solid #ffbd69;border-radius:4cqw;background:linear-gradient(#8d3651,#471534);font-size:4.2cqw;box-shadow:inset 0 2px 3px #ffffff38,0 1cqw 2cqw #0004}
+.extraModes img {width:7.5cqw;height:8cqw}
+.extraModes small {color:#ffe49e;font-size:3cqw}
+#friends {border-color:#77efd5;background:linear-gradient(#176086,#113454)}
+#timer {font-variant-numeric:tabular-nums;color:#ffdc68;font-size:1.1em}
+#timer.urgent {color:#ff5684}
+.invite,#joinForm {display:flex;gap:2cqw;align-items:center;justify-content:center;width:100%;flex-wrap:wrap}
+.invite input,#joinForm input {width:100%;user-select:text;-webkit-user-select:text;background:#0b0a23;color:white;border:1px solid var(--rim);border-radius:3cqw;text-align:center;padding:3cqw;font:inherit}
+.invite input {color:var(--accent);letter-spacing:.08em}
+#joinForm {border-top:1px solid var(--rim);padding-top:4cqw}
+#joinForm input {width:65%;font-size:4cqw}
+#copied:empty,#err:empty {display:none}
+#err {color:#ffacbf}
+.play .board.jackpot {border-color:#fff090;box-shadow:0 0 6cqw #ffb200,inset 0 0 5cqw #ff9823}
+.play:has(.jackpot) .hint {color:#ffe46b;text-shadow:0 0 3cqw #ff6014}
+.tag:has(+.board) {min-height:6cqw}
+@media(min-aspect-ratio:6/5) and (max-height:550px){.tag:has(+.board){min-height:0}}
+.play.sprint .tag {color:#ffd971;justify-content:center;letter-spacing:.06em}
+.play.sprint .board:not(.jackpot) {border-color:#ff8838;box-shadow:0 0 4cqw #ff641c99}
+.play.sprint #timer {color:#ffbd63}
+.swatches i {width:4.6cqw;height:4.6cqw}
+.panel:has(.styleCard) {gap:1.75cqw}
+.styleCard {padding:2.1cqw 3cqw}
+#quest {display:flex;align-items:center;gap:.22em;padding:.1em .45em;background:var(--tile);border:1px solid var(--rim);border-radius:1em;font-size:.94em;white-space:nowrap;color:#ffe08c}
+#quest img {width:1.45em;height:1.45em}
+#quest.done {color:#baffcf;background:#074535;border-color:#76ffbb}
+.tag:has(#quest) span {font-size:.87em}
+body.space::before {background:radial-gradient(ellipse at 68% 32%,#5f2d9a77,transparent 50%),radial-gradient(ellipse at 33% 78%,#125ab466,transparent 50%),radial-gradient(#fff 1px,transparent 1.6px) 0 0/79px 103px,radial-gradient(#90b3fe 1px,transparent 1.8px) 16px 21px/43px 67px,#080722}
+body.ocean::before {background:repeating-linear-gradient(110deg,transparent 0 6%,#68ffe60e 7%,transparent 12%),radial-gradient(ellipse at 50% 0%,#00c3c2,transparent 70%),linear-gradient(#054562,#021126)}
+.space .board:not(.jackpot),.space .machine .grid,.ocean .board:not(.jackpot),.ocean .machine .grid {border-color:var(--accent);box-shadow:0 0 3cqw var(--rim),0 0 0 .55cqw var(--rim);background:var(--ink)}
+:is(.ocean,.space) .machine .cell {border-color:var(--ink)}
+:is(.space,.ocean) .board .target:not(.hit) {background:var(--wash);border-color:var(--accent)}
+body.ocean:not(.reduce)::after,body.space:not(.reduce)::after {content:"";position:fixed;inset:0;pointer-events:none;z-index:0}
+body.ocean:not(.reduce)::after {background:radial-gradient(circle,#fff1 3px,#89fff785 4px,transparent 5px) 0 0/92px 143px,radial-gradient(circle,#fff1 7px,#97fff85c 8px,transparent 9px) 42px 10px/160px 217px;animation:bubbles 9s linear infinite}
+body.space:not(.reduce)::after {background:linear-gradient(145deg,transparent 46%,#92caff88 49%,white 50%,transparent 51%) no-repeat;background-size:85px 60px;animation:meteor 6s linear infinite}
+@keyframes bubbles {to{background-position:0 -286px,42px -207px}}
+@keyframes meteor {0%{background-position:90% -80px}24%,100%{background-position:-120px 82%}}
+@media(prefers-reduced-motion:reduce){body.ocean::after,body.space::after {animation:none!important}}
+
+:is(.space,.ocean) main {z-index:1}

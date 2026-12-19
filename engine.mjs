@@ -148,8 +148,8 @@ export function settle(g, s) {
   if (g.rounds) g.rounds[g.n - 1] = r.points;
   g.score += r.points;
   if (r.points) g.wins++;
-  else g.lives--;
-  if (r.perfect) g.lives++;
+  else if (!g.mode) g.lives--;
+  if (r.perfect && !g.mode) g.lives++;
   r.record = g.score > s.record;
   s.record = Math.max(s.record, g.score);
   g.best = Math.max(g.best, r.count);
@@ -205,6 +205,11 @@ export function usePower(g, p, a, b) {
   g.charges[p] = 0;
   return true;
 }
+export function targetFor(g) {
+  if (!g.arcade || !g.missions) return null;
+  const order = [2,1,3,6,0,4,5];
+  return order[(g.n - 1) % types(g.n)];
+}
 export function scoreFor(g, cells) {
   const normalized = cells.map((v) => (v >= mark ? v - mark : v));
   let r;
@@ -217,6 +222,11 @@ export function scoreFor(g, cells) {
         r = { ...candidate, substitute: symbol };
     }
   } else r = evaluate(normalized);
+  const target = targetFor(g);
+  if (target !== null) {
+    const ids = normalized.flatMap((id,i) => id === target ? [i] : []);
+    if (ids.length >= 3) r.collected = ids;
+  }
   r.normal = r.points;
   r.combo =
     g.arcade && r.points
@@ -224,5 +234,15 @@ export function scoreFor(g, cells) {
       : 1;
   r.double = cells.some((v) => v >= mark) ? 2 : 1;
   r.points *= r.combo * r.double;
+  if (r.collected) r.points += 400;
+  if (g.mode === "blitz" && g.sprint) {
+    r.points *= 2;
+    r.sprint = true;
+  }
+  if ((g.arcade || g.mode) && r.matches.some(line =>
+    line.every(i => normalized[i] === 6))) {
+    r.jackpot = true;
+    r.points += 777;
+  }
   return r;
 }

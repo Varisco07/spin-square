@@ -1,4 +1,4 @@
-import { progress, themes } from "./progress.mjs";
+import { progress, themes, migrateWorlds } from "./progress.mjs";
 import { dailyState } from "./daily.mjs";
 import { stats } from "./engine.mjs";
 const key = "spin-square-v1";
@@ -49,10 +49,11 @@ export function load() {
     if (!data.arcade?.s) delete data.arcade;
     if (!data.daily?.s) delete data.daily;
     if (
-      !data.progress?.owned?.includes?.(data.progress.theme) ||
+      !Array.isArray(data.progress?.owned) || !data.progress.owned.includes(data.progress.theme) ||
       !Number.isInteger(data.progress.theme) || !themes[data.progress.theme]
     )
       delete data.progress;
+    if (data.progress) migrateWorlds(data.progress);
     return {
       ...defaults,
       ...data,
@@ -219,6 +220,7 @@ export function readBackup(text) {
     for (const sq of [run.lastSquare, run.bestSquare])
       if (sq) check(symbols(sq.cells, 9) && result(sq.result));
   }
+  migrateWorlds(d.progress);
   return d;
 }
 export function restoreBackup(data) {
