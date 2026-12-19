@@ -78,18 +78,15 @@ function render(content, c = "panel") {
     $("h1")?.textContent || (c === "play" ? t("Partita|Game") : "Spin Square"),
   );
   section.focus({ preventScroll: true });
-  if (c === "home") updateNotice();
+  if (c === "home") applyUpdate();
 }
-function updateNotice() {
-  const section = $(".home");
-  if (section && !$("#notice") && document.documentElement.dataset.update) {
-    const note = document.createElement("small");
-    note.id = "notice";
-    note.role = "status";
-    note.textContent = t(
-      "Aggiornamento pronto · Riapri il gioco|Update ready · Reopen the game",
-    );
-    section.append(note);
+// Only refresh on the menu. A new worker can take over during a spin,
+// during practice or while a player is reviewing a result.
+function applyUpdate() {
+  const page = document.documentElement.dataset;
+  if (page.update === "ready" && $(".home")) {
+    page.update = "applying";
+    location.reload();
   }
 }
 function bind(actions) {
@@ -789,7 +786,7 @@ function offlineInfo() {
   const label = $("#offlineInfo");
   if (label && document.documentElement.dataset.update) {
     label.textContent = t(
-      "Aggiornamento pronto. Chiudi tutte le schede del gioco e riapri.|Update ready. Close all game tabs and reopen.",
+      "Aggiornamento pronto. Si applicherà al ritorno al menu principale.|Update ready. It will apply when you return to the main menu.",
     );
   } else if (label)
     label.textContent = t(
@@ -801,7 +798,7 @@ function offlineInfo() {
 }
 window.addEventListener("offline-ready", () => {
   offlineInfo();
-  updateNotice();
+  applyUpdate();
 });
 function newGame() {
   db.tutorial = false;

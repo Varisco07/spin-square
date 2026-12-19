@@ -37,7 +37,11 @@ Dopo il primo quadrato, apri Pausa e Ultimo quadrato per esaminarlo. A fine part
 
 ## Aggiornamenti e verifica
 
-Esegui `node build.mjs` dopo ogni modifica ai file dell’app e includi `index.html`, `privacy.html`, `game.min.js`, `game.min.css` e `cache-list.js` nel commit. La versione della cache dipende dal contenuto dei file. Il service worker attende la chiusura delle schede precedenti per attivare l’aggiornamento. Cancella solo le cache di Spin Square nel suo ambito. Il file HTML autonomo non necessita di service worker.
+Dopo ogni modifica esegui `node build.mjs` e pubblica insieme `index.html`, `play.html`, `privacy.html`, `game.min.js`, `game.min.css`, `cache-list.js` e `sw.js`. Modifica il sorgente `worker.mjs` per intervenire sul service worker. La build incorpora in `sw.js` la versione e le risorse. HTML, script e foglio di stile hanno URL di cache specifici per versione e controlli di integrità.
+
+Il gioco verifica gli aggiornamenti all'apertura, al ritorno in primo piano e al ripristino della connessione, poi ogni cinque minuti mentre è visibile. Solo un download completo attiva la nuova cache. La pagina si aggiorna automaticamente nel menu principale. In partita o in pausa il cambio avviene al ritorno al menu. Le altre schede possono restare aperte. Se una vecchia installazione continua a mostrare il menu precedente, apri [il collegamento di aggiornamento](https://varisco07.github.io/spin-square/play.html) nello stesso browser. Non cancellare i dati del sito perché contengono i progressi. Il file HTML autonomo rimane indipendente.
+
+`python update_test.py` simula un rilascio incompleto e uno riuscito con due schede, una scelta in corso e il server che diventa irraggiungibile. Per provare anche WebKit usa `ENGINES=chromium,webkit` con i browser installati. La variabile facoltativa `LEGACY_SITE` indica una cartella con una versione precedente alla migrazione per provare il collegamento di aggiornamento.
 
 `python offline_test.py` avvia un server locale temporaneo, verifica il primo caricamento online, chiude la scheda e ne apre una senza rete. Copre anche un esempio da 1.200 punti, il riepilogo, i comandi da tastiera, la leva a sinistra e un salvataggio più recente in un’altra scheda. Richiede Playwright e Chromium in /usr/bin/chromium.
 
@@ -69,7 +73,7 @@ Esegui `node arcade_test.mjs` per verificare poteri, serie e traguardi. Con Play
 
 La home ha tre pulsanti, uno per modalità. La rotellina in partita mette in pausa e apre impostazioni, statistiche della modalità attiva, temi e traguardi. Per ricominciare una Classica salvata, aprila e scegli **Nuova partita** dalla pausa. Conferma per sostituire il salvataggio. In Arcade, i numeri sulle icone indicano gli utilizzi rimasti. Giro ×2 velocizza anche i risultati. Salta effetti conclude subito il conteggio già registrato. Il tutorial nelle impostazioni non consuma la partita salvata.
 
-Usa Impostazioni → Esporta per conservare un file JSON con partite, preferenze, temi e statistiche. Importa controlla il formato e richiede conferma prima della sostituzione. Usa solo backup personali. Una copia locale di recupero protegge da JSON illeggibile, ma si perde cancellando i dati del browser. Al reset viene azzerata anche la copia. Gli aggiornamenti della PWA entrano in uso dopo la chiusura di tutte le schede.
+Usa Impostazioni → Esporta per conservare un file JSON con partite, preferenze, temi e statistiche. Importa controlla il formato e richiede conferma prima della sostituzione. Usa solo backup personali. Una copia locale di recupero protegge da JSON illeggibile, ma si perde cancellando i dati del browser. Al reset viene azzerata anche la copia.
 
 Esegui `python experience_test.py` per il tutorial, il salto degli effetti, il backup e il menu con una partita salvata.
 

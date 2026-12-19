@@ -1,28 +1,53 @@
 if ("serviceWorker" in navigator && window.isSecureContext) {
-  navigator.serviceWorker
+  const workers = navigator.serviceWorker;
+  const page = document.documentElement.dataset;
+  const checkRelease = () => workers.controller?.postMessage("spin-release");
+  workers.addEventListener("message", (event) => {
+    if (
+      event.source !== workers.controller ||
+      event.data?.type !== "spin-release"
+    )
+      return;
+    if (event.data.release !== page.release) page.update = "ready";
+    else delete page.update;
+    page.offline = "ready";
+    window.dispatchEvent(new Event("offline-ready"));
+  });
+  workers.addEventListener("controllerchange", checkRelease);
+  workers
     .register("./sw.js", { updateViaCache: "none" })
     .then((registration) => {
-      const notify = () => {
-        if (!registration.waiting || !navigator.serviceWorker.controller)
+      let checking = false;
+      const check = async () => {
+        if (
+          document.hidden ||
+          checking ||
+          registration.installing ||
+          !navigator.onLine
+        )
           return;
-        document.documentElement.dataset.update = "ready";
-        window.dispatchEvent(new Event("offline-ready"));
+        checking = true;
+        try {
+          await registration.update();
+        } catch {
+          // Keep the installed version available when the connection drops.
+        } finally {
+          checking = false;
+        }
       };
-      notify();
-      const watch = () =>
-        registration.installing?.addEventListener("statechange", notify);
-      watch();
-      registration.addEventListener("updatefound", watch);
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && navigator.onLine)
-          registration.update().catch(() => {});
+      window.addEventListener("online", check);
+      window.addEventListener("pageshow", (event) => {
+        if (event.persisted) {
+          checkRelease();
+          check();
+        }
       });
-      return navigator.serviceWorker.ready;
+      document.addEventListener("visibilitychange", check);
+      setInterval(check, 5 * 60 * 1000);
+      if (registration.active) check();
+      return workers.ready;
     })
-    .then(() => {
-      document.documentElement.dataset.offline = "ready";
-      window.dispatchEvent(new Event("offline-ready"));
-    })
+    .then(checkRelease)
     .catch(() => {
       /* Online play remains available with storage disabled. */
     });
