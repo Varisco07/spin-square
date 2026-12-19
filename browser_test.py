@@ -41,8 +41,8 @@ with sync_playwright() as pw:
  print(state())
  assert state()['s']['total']==1
  p.tap('#pause')
- p.tap('#menu')
  p.tap('#stats')
+ assert p.get_attribute('#stat0','aria-pressed')=='true'
  p.tap('#back')
  p.tap('#settings')
  p.tap('#reset')

@@ -59,9 +59,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=Path(__file__).
     p.tap('.lever');p.tap('.row');p.wait_for_selector('.lever.live')
     assert db()['arcade']['s']['total']==1 and db()['s']['total']==0
     p.tap('#pause');p.tap('#review');shot('review')
-    p.tap('#back');p.tap('#menu');p.tap('#progress');shot('goals')
+    p.tap('#back');p.tap('#stats')
+    assert p.get_attribute('#stat2','aria-pressed') == 'true'
+    p.tap('#back');p.tap('#progress');shot('goals')
     p.evaluate("""()=>{let d=JSON.parse(localStorage['spin-square-v1']); d.progress.balance=3000;localStorage['spin-square-v1']=JSON.stringify(d)}""")
-    p.reload();p.tap('#progress');p.tap('#themes');p.tap('#theme1');p.tap('#buy')
+    p.reload();p.tap('#arcade');p.tap('#launch');p.tap('#pause');p.tap('#progress');p.tap('#themes');p.tap('#theme1');p.tap('#buy')
     assert db()['progress']['balance']==500
     p.reload();p.tap('#arcade');p.tap('#launch');shot('theme')
     assert db()['progress']['theme']==1

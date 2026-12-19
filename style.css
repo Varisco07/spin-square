@@ -98,7 +98,6 @@ section {
   }
 }
 .badge,
-nav,
 .browse,
 .actions,
 .tools {
@@ -161,18 +160,23 @@ nav button,
   font-size: 4cqw;
 }
 nav {
-  gap: 6cqw;
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2.8cqw;
+  margin: 2cqw 0;
 }
 nav img {
   width: 8cqw;
-  vertical-align: middle;
+  height: 8cqw;
 }
 nav button {
-  padding: 3cqw;
-}
-.dailyLink {
-  color: var(--accent);
-  font-size: 4.6cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6cqw;
+  padding: 2.6cqw 1cqw;
+  font-size: 4.1cqw;
 }
 .panel {
   padding: 3cqw 6cqw;
@@ -680,9 +684,6 @@ body {
   margin: 0;
   filter: drop-shadow(0 0 2cqw #ff079d66);
 }
-.home:has(#resume) .logo {
-  width: 57%;
-}
 .home .emblem {
   display: grid;
   grid-template-columns: repeat(3, 14cqw);
@@ -844,46 +845,35 @@ section:focus {
   ) {
   border-color: var(--accent);
 }
-.home:has(#practice) .logo {
-  width: 57%;
-}
-.home:is(:has(#resume), :has(#practice)) .emblem {
-  grid-template-columns: repeat(3, 12cqw);
-}
-.home .actions {
-  width: 91%;
-  gap: 2.5cqw;
-}
-.home nav {
-  gap: 3cqw;
+.modes {
+  display: grid;
+  width: 81%;
+  gap: 3.6cqw;
+  margin: 1cqw 0;
 }
 .mode {
-  display: flex;
+  display: grid;
+  grid-template-columns: 12cqw 1fr 12cqw;
   align-items: center;
-  justify-content: center;
-  gap: 2cqw;
+  padding: 1.3cqw 5cqw;
+  min-height: 16cqw;
+  font-size: 5.3cqw;
+  line-height: 1.12;
 }
 .mode img {
-  width: 12cqw;
-  height: 12cqw;
+  width: 11cqw;
+  height: 11cqw;
 }
 .mode small {
-  font-size: 3cqw;
+  margin-top: 0.6cqw;
+  font-size: 3.1cqw;
   color: white;
   letter-spacing: 0;
   text-transform: none;
 }
 .home .mode.cta {
-  width: 91%;
-  padding: 1.2cqw 2cqw;
+  width: 100%;
   font-size: 5.7cqw;
-}
-.home .dailyLink {
-  padding: 1cqw;
-  flex: 1;
-  min-height: 15cqw;
-  font-size: 4.2cqw;
-  line-height: 1.1;
 }
 body:not(.custom) #daily {
   background: linear-gradient(#2c61ce, #142362);
@@ -1005,15 +995,6 @@ body:not(.custom) #arcade {
   white-space: normal;
   text-align: center;
   line-height: 1.04;
-}
-.home:has(#resume) {
-  gap: 2.6cqw;
-}
-.home:has(#resume) .mode small {
-  font-size: 2.95cqw;
-}
-.home:has(#resume) .mode.cta {
-  font-size: 5cqw;
 }
 @media (min-aspect-ratio: 6/5) and (max-height: 550px) {
   .tool img {

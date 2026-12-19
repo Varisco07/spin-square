@@ -34,6 +34,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
         p.tap('#resume')
     p = open_game()
     p.tap('#skip')
+    p.tap('#play')
+    p.tap('#pause')
     p.tap('#settings')
     p.tap('#left')
     p.tap("#rules")
@@ -45,7 +47,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     p.tap("#back")
     assert "disponibile" in p.inner_text("#offlineInfo")
     p.tap('#back')
-    p.tap('#play')
+    p.tap('#resume')
     assert p.locator('.lever').bounding_box()['x'] < 90
     p.keyboard.press('Space')
     p.wait_for_selector('.row')

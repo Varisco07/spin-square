@@ -67,7 +67,7 @@ Esegui `node arcade_test.mjs` per verificare poteri, serie e traguardi. Con Play
 
 ## Comandi e backup
 
-La tavolozza nel menu apre i temi. In Arcade, i numeri sulle icone indicano gli utilizzi rimasti. Giro ×2 velocizza anche i risultati. Salta effetti conclude subito il conteggio già registrato. Il tutorial nelle impostazioni non consuma la partita salvata.
+La home ha tre pulsanti, uno per modalità. La rotellina in partita mette in pausa e apre impostazioni, statistiche della modalità attiva, temi e traguardi. Per ricominciare una Classica salvata, aprila e scegli **Nuova partita** dalla pausa. Conferma per sostituire il salvataggio. In Arcade, i numeri sulle icone indicano gli utilizzi rimasti. Giro ×2 velocizza anche i risultati. Salta effetti conclude subito il conteggio già registrato. Il tutorial nelle impostazioni non consuma la partita salvata.
 
 Usa Impostazioni → Esporta per conservare un file JSON con partite, preferenze, temi e statistiche. Importa controlla il formato e richiede conferma prima della sostituzione. Usa solo backup personali. Una copia locale di recupero protegge da JSON illeggibile, ma si perde cancellando i dati del browser. Al reset viene azzerata anche la copia. Gli aggiornamenti della PWA entrano in uso dopo la chiusura di tutte le schede.
 

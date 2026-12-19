@@ -47,6 +47,11 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     p.reload()
     p.wait_for_selector("#play")
     assert not p.locator("#skip").count()
+    def check_home():
+        assert p.locator('.home button').count()==3
+        assert p.locator('.home .mode').count()==3
+        assert p.evaluate("Array.from(document.querySelectorAll('.mode')).every((b,i,a)=>!i || b.offsetTop >= a[i-1].offsetTop+a[i-1].offsetHeight)")
+    check_home()
     p.tap('#play')
     p.tap('.lever')
     assert p.is_disabled('#speed')
@@ -61,6 +66,13 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     p.locator("#speed",has_text="Salta").wait_for()
     p.tap('#speed')
     p.wait_for_selector('#resume')
+    assert state()==before
+    p.tap('#resume')
+    p.tap('#pause')
+    p.tap('#palette')
+    p.tap('#back')
+    p.tap('#restart')
+    p.tap('#back')
     assert state()==before
     p.tap('#settings')
     with p.expect_download() as download:
@@ -81,7 +93,14 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     for w,h in [(320,568),(375,667),(390,844),(430,932),(768,1024),(1366,768),(844,390)]:
         p.set_viewport_size(dict(width=w,height=h))
         p.wait_for_timeout(300)
+        check_home()
         assert p.evaluate("Array.from(document.querySelectorAll('button')).every(b=>{let r=b.getBoundingClientRect();return r.top>=0&&r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})"),(w,h)
+    p.tap('#resume')
+    p.tap('#pause')
+    p.tap('#restart')
+    p.tap('#yes')
+    assert state()['s']['games']==before['s']['games']+1
+    assert state()['g']['phase']=='ready'
     assert not errors,errors
     browser.close()
     print("Tutorial, skip, export, restore and saved menu OK")

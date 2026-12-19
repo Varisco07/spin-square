@@ -23,14 +23,18 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=Path(__file__).
         p.wait_for_timeout(450)
         p.screenshot(path='/tmp/'+name+'.png')
         print(name,p.evaluate("Array.from(document.querySelectorAll('button,.panel,.home')).filter(e=>e.getBoundingClientRect().bottom>innerHeight+1||e.scrollHeight>e.clientHeight+1).map(e=>[e.id,e.className,e.scrollHeight,e.clientHeight])"))
-    p.tap('#settings');p.tap('#reduce');p.tap('#back')
-    p.tap('#play');p.tap('.lever');p.wait_for_selector('.row')
+    p.tap('#play');p.tap('#pause');p.tap('#settings');p.tap('#reduce');p.tap('#back')
+    p.tap('#resume');p.tap('.lever');p.wait_for_selector('.row')
     classic=db()
     p.tap('#pause');p.tap('#menu')
     shot('daily-home')
     p.tap('#daily');shot('daily-menu')
     p.tap('#challenge');p.tap('.lever');p.wait_for_selector('.row')
     run=db()['daily']['g']
+    p.tap('#pause');p.tap('#stats')
+    assert p.get_attribute('#stat1','aria-pressed') == 'true'
+    p.tap('#back');p.tap('#resume')
+    assert db()['daily']['g']==run
     p.reload();p.tap('#daily');p.tap('#challenge')
     assert db()['daily']['g']==run
     p.tap('.row')

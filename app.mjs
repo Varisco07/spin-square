@@ -41,8 +41,14 @@ const img = (i, c = "") =>
   '<img alt="" class="' + c + '" src="' + asset(i) + '">';
 const button = (id, key = id, c = "cta blue") =>
   '<button id="' + id + '" class="' + c + '">' + t(key) + "</button>";
-const icon = (id, i) =>
-  '<button aria-label="' + t(id) + '" id="' + id + '">' + img(i) + "</button>";
+const icon = (id, i, label = id) =>
+  '<button aria-label="' +
+  t(label) +
+  '" id="' +
+  id +
+  '">' +
+  img(i) +
+  "</button>";
 const item = (k, v) =>
   '<div class="item">' + t(k) + "<b>" + num(v) + "</b></div>";
 function render(content, c = "panel") {
@@ -599,6 +605,7 @@ function modeButton(id, key, index, run, style = "dailyLink") {
     t(key) +
     (saved
       ? "<small>" +
+        (id === "resume" ? t("resume") + " · " : "") +
         num(run.score) +
         " pt · " +
         t("square") +
@@ -632,57 +639,14 @@ function home() {
       t("record").toUpperCase() +
       "</small>" +
       num(db.s.record) +
-      "</div></div>" +
-      modeButton(
-        resume ? "resume" : "play",
-        resume ? "Continua · Classica|Continue · Classic" : "Classica|Classic",
-        27,
-        g,
-        "cta",
-      ) +
-      (resume ? button("play", "Nuova classica|New classic", "small") : "") +
-      '<div class="actions">' +
+      '</div></div><div class="modes">' +
+      modeButton(resume ? "resume" : "play", "Classica|Classic", 27, g, "cta") +
       modeButton("daily", "daily", 28, db.daily.g) +
       modeButton("arcade", "Arcade", 29, db.arcade.g) +
-      "</div>" +
-      (db.tutorial
-        ? button(
-            "practice",
-            "Tutorial · Prova libera|Tutorial · Practice",
-            "small",
-          )
-        : "") +
-      "<nav>" +
-      '<button id="palette" aria-label="' +
-      t("Temi|Themes") +
-      '">' +
-      img(30) +
-      "</button>" +
-      icon("stats", 8) +
-      button("progress", "Traguardi|Goals", "small") +
-      icon("settings", 7) +
-      "</nav><footer>© 2026 Varisco Nicoló</footer>",
+      "</div><footer>© 2026 Varisco Nicoló</footer>",
     "home",
   );
-  bind({
-    practice: training,
-    palette: () => themeMenu(home),
-    daily: dailyMenu,
-    arcade: arcadeMenu,
-    progress: progressMenu,
-    resume: game,
-    play: () =>
-      resume
-        ? panel(
-            "Nuova partita?|New game?",
-            t("Sostituire la partita salvata?|Replace the saved game?") +
-              button("yes", "play", "cta"),
-            { yes: newGame },
-          )
-        : newGame(),
-    settings,
-    stats: () => showStats(0),
-  });
+  bind({ daily: dailyMenu, arcade: arcadeMenu, resume: game, play: newGame });
 }
 function showStats(index) {
   const sources = [db, db.daily, db.arcade],
@@ -847,6 +811,9 @@ function newGame() {
 }
 function pause() {
   paused = true;
+  const classic = !practice && !g.arcade && !g.date;
+  const shortcut = (id, index, label = id) =>
+    '<button id="' + id + '">' + img(index) + t(label) + "</button>";
   render(
     "<h1>" +
       t(g.date ? "daily" : "pause") +
@@ -854,15 +821,31 @@ function pause() {
       item("score", g.score) +
       item("record", activeStats().record) +
       button("resume", "resume", "cta") +
+      "<nav>" +
+      shortcut("settings", 7) +
+      shortcut("stats", 8) +
+      shortcut("palette", 30, "Temi|Themes") +
+      shortcut("progress", 6, "Traguardi|Goals") +
+      "</nav>" +
       (g.lastSquare
         ? button("review", "Ultimo quadrato|Last square", "small")
         : "") +
-      button("settings") +
+      (classic ? button("restart", "Nuova partita|New game", "small") : "") +
       button("menu"),
   );
   bind({
     resume: game,
     settings,
+    stats: () => showStats(g.arcade ? 2 : g.date ? 1 : 0),
+    palette: () => themeMenu(pause),
+    progress: progressMenu,
+    restart: () =>
+      panel(
+        "Nuova partita?|New game?",
+        t("Sostituire la partita salvata?|Replace the saved game?") +
+          button("yes", "play", "cta"),
+        { yes: newGame },
+      ),
     menu: home,
     review: () => reviewSquare(g.lastSquare, pause),
   });
@@ -1032,7 +1015,7 @@ function game() {
       '</div><div id="lives">' +
       hearts() +
       "</div>" +
-      icon("pause", 14) +
+      icon("pause", 7, "Pausa e impostazioni|Pause and settings") +
       '</header><div class="tag">' +
       "<span>" +
       squareLabel() +
