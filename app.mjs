@@ -980,6 +980,7 @@ const count = () => g.rows.filter(Boolean).length;
 const dest = () => config.order[count()];
 function lock(value) {
   busy = value;
+  if (practice && value) delete $(".play").dataset.cue;
   $("#pause").disabled = value;
   $("#legend").disabled = value;
   $("#speed").disabled = value;
@@ -1120,6 +1121,46 @@ function refresh() {
   if ($(".tutorial")) {
     const step = count();
     const text = $(".tutorial span");
+    const stage = $(".play");
+    const turn = Math.min(step + 1, 3);
+    stage.dataset.cue = ready ? "pull" : g.phase;
+    const label = $(".tag span");
+    label.innerHTML =
+      "Tutorial · " +
+      turn +
+      "/3" +
+      '<b class="steps" aria-hidden="true">' +
+      range(3)
+        .map(
+          (i) =>
+            '<i class="' +
+            (i < step ? "done" : i === step ? "current" : "") +
+            '"></i>',
+        )
+        .join("") +
+      "</b>";
+    if (!db.p.reduce) {
+      animate(
+        text,
+        [
+          { opacity: 0, translate: "0 5px" },
+          { opacity: 1, translate: "0 0" },
+        ],
+        250,
+      );
+      animate($(".hint"), pop, 300);
+      if (ready && step === 1)
+        animate(
+          $("#legend"),
+          [
+            { scale: 1 },
+            { scale: 1.07, boxShadow: "0 0 12px var(--accent)" },
+            { scale: 1 },
+          ],
+          800,
+          250,
+        );
+    }
     if (ready && !step) {
       text.innerHTML =
         t("Più è raro, più vale il tris.|Rarer symbols score more.") +
@@ -1264,6 +1305,10 @@ async function roll() {
   lock(true);
   save(db);
   hint("wait");
+  if (practice)
+    $(".tutorial span").textContent = t(
+      "Tra poco potrai scegliere una delle tre righe.|Choose one of the three rows when the reels stop.",
+    );
   fx("pull", 24);
   $(".lever").classList.remove("live");
   animate(

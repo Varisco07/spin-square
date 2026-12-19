@@ -1196,3 +1196,113 @@ article a {
     right: calc(100% + 1.9cqw);
   }
 }
+
+/* Training cues follow the available action and stop on input. */
+.steps {
+  display: inline-flex;
+  vertical-align: middle;
+  gap: 1cqw;
+  margin-left: 2cqw;
+}
+.steps i {
+  width: 5cqw;
+  height: 1.65cqw;
+  border-radius: 1cqw;
+  background: var(--rim);
+}
+.steps .done {
+  background: var(--accent);
+}
+.steps .current {
+  background: var(--pink);
+  box-shadow: 0 0 1.6cqw var(--pink);
+}
+body:not(.reduce) [data-cue="pull"] .live .stick {
+  animation: teachPull 2.4s ease-in-out infinite;
+}
+@keyframes teachPull {
+  0%,
+  32%,
+  78%,
+  100% {
+    transform: rotateX(0);
+  }
+  47% {
+    transform: rotateX(-52deg);
+    filter: brightness(1.34) drop-shadow(0 0 1.5cqw var(--pink));
+  }
+  59% {
+    transform: rotateX(10deg);
+  }
+}
+[data-cue] .steps .current {
+  animation: stepIn 0.36s ease-out;
+}
+@keyframes stepIn {
+  from {
+    scale: 0.3 1;
+  }
+  65% {
+    scale: 1.2 1.3;
+  }
+}
+[data-cue="pull"] .example img {
+  animation: teachValue 3s ease-in-out infinite;
+}
+[data-cue="pull"] .example img:last-child {
+  animation-delay: 1.5s;
+}
+@keyframes teachValue {
+  18%,
+  100% {
+    scale: 1;
+  }
+  8% {
+    scale: 1.32;
+    filter: brightness(1.25);
+  }
+}
+[data-cue="choose"]
+  .machine
+  .grid:where(:not(:has(.chosen, :focus-visible)))
+  .row {
+  animation: teachRow 3.4s ease-in-out infinite;
+}
+[data-cue="choose"] .machine .grid .row:nth-last-child(2) {
+  animation-delay: 0.45s;
+}
+[data-cue="choose"] .machine .grid .row:last-child {
+  animation-delay: 0.9s;
+}
+@keyframes teachRow {
+  0%,
+  20%,
+  100% {
+    box-shadow: inset 0 0 0 transparent;
+  }
+  9% {
+    box-shadow:
+      inset 0 0 0 0.55cqw var(--accent),
+      inset 0 0 4cqw var(--accent);
+  }
+}
+[data-cue="choose"] .board .target:not(.preview) {
+  animation: teachDestination 3.4s ease-in-out 1.42s infinite;
+}
+[data-cue="choose"] .board .target:nth-child(3n + 2) {
+  animation-delay: 1.53s;
+}
+[data-cue="choose"] .board .target:nth-child(3n) {
+  animation-delay: 1.64s;
+}
+@keyframes teachDestination {
+  0%,
+  24%,
+  100% {
+    box-shadow: inset 0 0 0 transparent;
+  }
+  10% {
+    box-shadow: inset 0 0 5cqw var(--accent);
+    outline-style: solid;
+  }
+}

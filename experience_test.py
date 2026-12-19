@@ -34,8 +34,14 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     assert p.locator(".symbolValue").count()==7
     p.tap("#back")
     p.tap("#speed")
-    for _ in range(2):
+    for turn in range(2):
+        p.wait_for_selector(".lever.live")
+        assert p.locator(".steps .done").count()==turn
+        assert p.evaluate("getComputedStyle(document.querySelector('.stick')).animationName")=="teachPull"
         p.tap(".lever")
+        p.wait_for_selector('.row')
+        assert p.evaluate("Array.from(document.querySelectorAll('.row'), b=>getComputedStyle(b).animationDelay)")==["0s","0.45s","0.9s"]
+        assert p.locator(".target").count()==3
         p.locator(".row").nth(1).tap()
     p.tap(".lever")
     for i,score in enumerate(["200","3600","120"]):
