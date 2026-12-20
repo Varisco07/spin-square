@@ -27,8 +27,11 @@ export function duel({render,bind,button,t,item,home,idle,legacy,startGame}){
   }
   function connect(code){
     clear()
-    const current=session={rows:[],playing:false}
-    render('<h1>'+t('Connessione…|Connecting…')+'</h1>'+button('back'))
+    const current=session={rows:[],playing:false,code}
+    render('<h1 id="connecting">'+t('Connessione…|Connecting…')+'</h1>'+button('back'))
+    if(code)setTimeout(()=>{
+      if(session===current&&$('#connecting'))$('#connecting').textContent=t('Provo una connessione alternativa…|Trying another connection…')
+    },5000)
     bind({back:menu})
     function fail(reason){
       if(session!==current)return
@@ -51,9 +54,9 @@ export function duel({render,bind,button,t,item,home,idle,legacy,startGame}){
   function lost(){
     const reason=session?.error
     if(!reason)return false
-    const message=reason===409?'Lobby piena|Room full':reason===404?'Codice non trovato|Code not found':reason===410?'Avversario disconnesso|Opponent disconnected':'Connessione non riuscita|Connection failed'
-    render('<h1>'+t(message)+'</h1>'+button('retry','Torna alla lobby|Back to lobby','cta')+button('back','menu'))
-    bind({retry:menu,back:leave})
+    const message=reason===409?'Lobby piena|Room full':reason===404?'Codice non trovato|Code not found':reason===410?'Avversario disconnesso|Opponent disconnected':'Lobby non raggiungibile. Controlla il codice e verifica che entrambi abbiate aggiornato il gioco.|Room unreachable. Check the code and update both devices.'
+    render('<h1>'+t(message)+'</h1>'+button('retry','Riprova|Retry','cta')+button('back','menu'))
+    bind({retry:()=>connect(session.code),back:leave})
     return true
   }
   function sync(action){session.room.act(action,session.rows)}

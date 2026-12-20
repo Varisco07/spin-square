@@ -1,8 +1,9 @@
+import {relay} from './relay.mjs'
 import {Peer} from 'peerjs'
 import {start,spin,stop,pick,next,stats,settle} from './engine.mjs'
 
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0] || 1
-const prefix = 'spinsquare-v1-'
+const prefix = 'spinsquare-v2-'
 function replay(seed, rows){
   const s=stats(),g={...start(seed,s),mode:'friends',limit:5}
   for(const i of rows){
@@ -16,9 +17,33 @@ export function openRoom(code,update,fail){
   const me=code?1:0
   let peer,channel,stopped=false,connected=false,retries=0
   let round=0,seed,ready=[false,false],points=[null,null],again=[false,false]
-  let timeout=setTimeout(()=>end(408),22000)
+  let backup, fallbackTimer
+  let timeout=setTimeout(()=>end(408),27000)
+  function backupPath(){
+    if(stopped||connected||backup)return
+    backup=relay(code,me,link=>{
+      if(stopped||connected)return false
+      channel=link
+      link.receive=receive
+      if(!me){
+        connected=true
+        send({action:'welcome',seed,ready:ready[0]})
+        publish()
+      }
+      return true
+    },end)
+  }
+  function hostReady(){
+    if(round||stopped)return
+    clearTimeout(timeout)
+    reset(random())
+    backupPath()
+    publish()
+  }
   function close(){
     stopped=true
+    clearTimeout(fallbackTimer)
+    backup?.close()
     clearTimeout(timeout)
     peer?.destroy()
   }
@@ -82,6 +107,10 @@ export function openRoom(code,update,fail){
         setTimeout(()=>c.close(),500)
         return
       }
+      if(me){
+        backup?.stop()
+        clearTimeout(fallbackTimer)
+      }else backup?.stop()
       channel=c
       if(!me){
         connected=true
@@ -99,7 +128,7 @@ export function openRoom(code,update,fail){
     p.on('open',()=>{
       if(stopped||p!==peer||round)return
       if(me)attach(p.connect(prefix+code,{reliable:true,serialization:'json'}))
-      else {clearTimeout(timeout);reset(random());publish()}
+      else hostReady()
     })
     p.on('connection',c=>{
       if(me||!c.peer.startsWith(prefix+"guest-")||c.serialization!=='json')c.close()
@@ -109,13 +138,15 @@ export function openRoom(code,update,fail){
       if(stopped||p!==peer||connected)return
       if(e.type==='unavailable-id'&&!me&&retries++<5){
         p.destroy();init()
-      }else end(e.type==='peer-unavailable'?404:408)
+      }else if(me)backupPath()
+      else hostReady()
     })
     p.on('disconnected',()=>{
-      if(!stopped&&!connected&&p===peer&&!p.destroyed)end(408)
+      if(!stopped&&!connected&&p===peer&&!p.destroyed){if(me)backupPath();else hostReady()}
     })
   }
   init()
+  fallbackTimer=setTimeout(me?backupPath:hostReady,5000)
   return {close,act(action,rows){
     if(stopped)return
     const msg={action,round,rows:action==='finish'?rows.join(''):undefined}

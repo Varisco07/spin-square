@@ -8,13 +8,13 @@ try:
   url='http://127.0.0.1:8080/'
   def page():
    p=b.new_page(viewport=dict(width=390,height=844),has_touch=True)
-   p.set_default_timeout(24000)
+   p.set_default_timeout(34000)
    p.on('pageerror',lambda e: print(e))
    return p
   a=page();z=page()
   a.goto(url);a.tap('#skip');a.tap('#friends');a.tap('#create')
   code=a.input_value('#roomCode');assert len(code)==6
-  z.goto(url+'#room='+code)
+  z.goto(url);z.tap('#skip');z.tap('#friends');z.fill('#code',code);z.tap('#join')
   for p in (a,z):p.tap('#ready')
   for p in (a,z):p.tap('#speed')
   for i in range(15):

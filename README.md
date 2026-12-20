@@ -91,7 +91,11 @@ GitHub Pages serve anche la modalità online. Chi crea la lobby ospita la partit
 PeerJS Cloud mette in contatto i due browser e WebRTC trasporta le scelte.
 La stanza esiste solo mentre la pagina resta aperta. Condividere il link o le sei
 cifre solo con l’amico. Non ricaricare o chiudere il gioco. Alcune reti possono
-bloccare WebRTC. Entrambi i client ricalcolano i risultati a partire dalle
+bloccare WebRTC. Se dopo cinque secondi la connessione diretta non si apre,
+i client provano un canale MQTT via WSS (broker pubblico di test EMQX, porta
+8084). I messaggi di gioco sono cifrati usando il codice, senza retention.
+Il codice breve non è una credenziale forte. Non inviare dati personali.
+Il broker non offre garanzie di disponibilità e va sostituito per uso in produzione. Entrambi i client ricalcolano i risultati a partire dalle
 15 righe scelte e dallo stesso seed. Nessun server autorevole, solo partite amichevoli.
 
 Build: npm ci && node build.mjs. Per il test con due client Playwright, installare

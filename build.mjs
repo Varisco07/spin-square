@@ -47,7 +47,7 @@ function secure(html, scripts) {
   const csp =
     "default-src 'none'; script-src " +
     scripts +
-    "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' "+(process.env.LOCAL_PEER==="1"?"ws://127.0.0.1:9011":"https://0.peerjs.com wss://0.peerjs.com")+"; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
+    "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' "+(process.env.LOCAL_PEER==="1"?"ws://127.0.0.1:9011":"https://0.peerjs.com wss://0.peerjs.com wss://broker.emqx.io:8084")+"; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
   return html
     .replace(
       '<meta name="author"',
