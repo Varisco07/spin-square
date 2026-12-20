@@ -84,3 +84,21 @@ Esegui `python experience_test.py` per il tutorial, il salto degli effetti, il b
 Modifica `template.html` e i sorgenti, poi ricostruisci. Esbuild compatta JavaScript e CSS senza generare mappe. Il browser verifica gli hash SHA-384 degli script e dello stile. La Content Security Policy esclude script esterni e valutazione dinamica. Queste misure non rendono segreti i file pubblici e non certificano i punteggi locali.
 
 Il testo in `privacy.mjs` alimenta sia la schermata Privacy sia la pagina autonoma. Esegui `python release_test.py` per verificare le due lingue, la cache offline e l'avvio con movimento ridotto.
+
+## Gioca online · 1 contro 1
+
+Usare Node 22 o successivo. Avvio: `npm ci && node build.mjs && node server.mjs`.
+Aprire http://localhost:8080/ oppure, da due telefoni sulla stessa rete, usare
+l'indirizzo LAN del computer con porta 8080. Per la condivisione nativa usare HTTPS.
+In alternativa copiare manualmente le sei cifre. Il link contiene solo #room= e il codice.
+
+Per Internet pubblicare questo ramo su un singolo servizio Node con HTTPS e PORT
+(vedi render.yaml). Servire gioco e API dallo stesso dominio. Usare il nuovo URL:
+GitHub Pages da solo non esegue /api/room. Prima di spostare i giocatori su un
+altro dominio esportare i salvataggi locali. Non eseguire più repliche.
+Le stanze in memoria scadono dopo circa 30 minuti di inattività, al riavvio del
+server o all'uscita. Evitare di ricaricare la pagina durante una sfida.
+Partite casual tra amici, nessun account. Ogni round ha 15 scelte. Il server
+ricostruisce il risultato dal seed e dalle righe inviate, senza accettare punteggi
+dichiarati. Per i test con Python Playwright, impostare CHROMIUM se necessario e
+lanciare python online_test.py con porta 8080 libera.

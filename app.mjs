@@ -154,6 +154,8 @@ async function copyInvite(link) {
     field.onblur = () => {field.value = text.split("#").pop()};
   }
 }
+import {duel} from './online.mjs'
+const online=duel({render,bind,button,t,item,home,legacy:()=>friendsMenu(),startGame:seed=>startExtra('friends',seed)})
 function friendsMenu(challenge) {
   const {seed, target} = challenge || {seed: randomSeed(), target: null};
   panel("Sfida amici|Friends",
@@ -215,7 +217,7 @@ function extraPause() {
   paused=true;
   render("<h1>"+t("pause")+"</h1>"+item("score",g.score)+
     button("resume","resume","cta")+button("quit","Abbandona partita|Leave game","small"));
-  bind({resume:game,quit:()=>panel("Uscire?|Leave?",t("La partita in corso andrà persa.|Your current run will be lost.")+button("yes","menu"),{yes:home,back:extraPause})});
+  bind({resume:game,quit:()=>panel("Uscire?|Leave?",t("La partita in corso andrà persa.|Your current run will be lost.")+button("yes","menu"),{yes:online.active()?online.leave:home,back:extraPause})});
 }
 function extraReport() {
   const timed=g.mode==="blitz", delta=g.score-g.target;
@@ -733,7 +735,7 @@ function home() {
       '</div></div><div class="modes">' +
       modeButton(resume ? "resume" : "play", "Arcade", 29, g, "cta") +
       modeButton("daily", "daily", 28, db.daily.g) +
-      '<div class="extraModes"><button id="blitz">'+img(2)+'Blitz <small>90s</small></button><button id="friends">'+img(1)+t("Sfida amici|Friends")+'</button></div>' +
+      '<div class="extraModes"><button id="blitz">'+img(2)+'Blitz <small>90s</small></button><button id="friends">'+img(1)+t("Gioca online|Online")+'</button></div>' +
       '</div><button id="palette">' + img(30) + '<span>' +
       t("Stili|Styles") + '<small>' + t(themes[db.progress.theme][0]) +
       '</small></span><span class="swatches">' +
@@ -745,7 +747,7 @@ function home() {
       '</div><footer>© 2026 Varisco Nicoló</footer>',
     "home",
   );
-  bind({ blitz: blitzMenu, friends: () => friendsMenu(), daily: dailyMenu, resume: game, play: newArcade, palette: () => themeMenu(home), stats: () => showStats(0), progress: progressMenu });
+  bind({ blitz: blitzMenu, friends: online.menu, daily: dailyMenu, resume: game, play: newArcade, palette: () => themeMenu(home), stats: () => showStats(0), progress: progressMenu });
 }
 function showStats(index) {
   const sources = [db.arcade, db.daily],
@@ -945,6 +947,7 @@ function bestSquareReport(square) {
 function over(sound = true) {
   busy = false;
   if (sound) fx("over", 100);
+  if(online.active()) return online.finish();
   if(g.mode) return extraReport();
   render(
     "<h1>" +
@@ -1457,6 +1460,7 @@ async function select(i) {
   let d = dest();
   if (!busy && g.phase === "choose") paintBoard();
   if (busy || armed || !pick(g, i)) return;
+  online.pick(i);
   if (g.mode==="blitz" && deadline-performance.now()<=10000) g.sprint=true;
   lock(true);
   save(db);
@@ -1786,7 +1790,7 @@ document.addEventListener("keydown", (event) => {
   }
 });
 const incoming = parseInvite(location.hash.slice(1));
-if(incoming) { friendsMenu(incoming); }
+if(online.open()) {} else if(incoming) { friendsMenu(incoming); }
 else if (g?.phase === "over") over();
 else if (
   db.tutorial &&

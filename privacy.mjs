@@ -6,13 +6,13 @@ export const policy = [
   ],
   ["Sul dispositivo", "On your device"],
   [
-    "Per riprendere la partita, il gioco conserva preferenze, punteggi, statistiche, sfide, progressi e stato dei giri nella memoria locale del browser, con una copia di recupero. Restano fino al ripristino dei dati o alla cancellazione da parte del browser o dell’utente. Il gioco non li invia a un server.",
-    "To resume play, the game stores preferences, scores, statistics, challenges, progress and spin state in local browser storage, with a recovery copy. They remain until reset or cleared by you or your browser. The game does not upload them.",
+    "Per riprendere la partita, il gioco conserva preferenze, punteggi, statistiche, sfide, progressi e stato dei giri nella memoria locale del browser, con una copia di recupero. Restano fino al ripristino dei dati o alla cancellazione da parte del browser o dell’utente. Nelle partite online il server riceve un identificativo temporaneo, codice e scelte per verificare i punti. I dati della stanza restano in memoria fino all’uscita o per circa 30 minuti di inattività.",
+    "To resume play, the game stores preferences, scores, statistics, challenges, progress and spin state in local browser storage, with a recovery copy. They remain until reset or cleared by you or your browser. In online games the server receives a temporary identifier, room code and choices to verify scores. Room data stays in memory until exit or about 30 minutes of inactivity.",
   ],
   ["Accesso online e offline", "Online and offline access"],
   [
-    "Il sito scarica e aggiorna i file del gioco da GitHub Pages. GitHub registra gli indirizzi IP per la sicurezza del servizio. Consulta la privacy policy di GitHub per conservazione, trasferimenti e diritti. La cache locale consente di giocare offline. Il file HTML autonomo non richiede una connessione.",
-    "The site downloads game files and updates from GitHub Pages. GitHub logs IP addresses for service security. See GitHub’s privacy statement for retention, transfers and rights. A local cache enables offline play. The standalone HTML file needs no connection.",
+    "Il sito scarica e aggiorna i file del gioco dal servizio di hosting. GitHub registra gli indirizzi IP per la sicurezza del servizio. Consulta la privacy policy di GitHub per conservazione, trasferimenti e diritti. La cache locale consente di giocare offline. Il file HTML autonomo non richiede una connessione.",
+    "The site downloads game files and updates from the hosting provider. GitHub logs IP addresses for service security. See GitHub’s privacy statement for retention, transfers and rights. A local cache enables offline play. The standalone HTML file needs no connection.",
   ],
   ["Backup e condivisione", "Backups and sharing"],
   [
