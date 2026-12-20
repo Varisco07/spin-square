@@ -6,8 +6,8 @@ export const policy = [
   ],
   ["Sul dispositivo", "On your device"],
   [
-    "Per riprendere la partita, il gioco conserva preferenze, punteggi, statistiche, sfide, progressi e stato dei giri nella memoria locale del browser, con una copia di recupero. Restano fino al ripristino dei dati o alla cancellazione da parte del browser o dell’utente. Nelle partite online il server riceve un identificativo temporaneo, codice e scelte per verificare i punti. I dati della stanza restano in memoria fino all’uscita o per circa 30 minuti di inattività.",
-    "To resume play, the game stores preferences, scores, statistics, challenges, progress and spin state in local browser storage, with a recovery copy. They remain until reset or cleared by you or your browser. In online games the server receives a temporary identifier, room code and choices to verify scores. Room data stays in memory until exit or about 30 minutes of inactivity.",
+    "Per riprendere la partita, il gioco conserva preferenze, punteggi, statistiche, sfide, progressi e stato dei giri nella memoria locale del browser, con una copia di recupero. Restano fino al ripristino dei dati o alla cancellazione da parte del browser o dell’utente. In Gioca online, PeerJS Cloud e i servizi STUN/TURN facilitano la connessione WebRTC e ricevono dati di rete. I due browser scambiano identificativi, stato e scelte, e possono conoscere gli indirizzi IP reciproci. Condividi il codice solo con persone fidate. La stanza non viene salvata dal gioco.",
+    "To resume play, the game stores preferences, scores, statistics, challenges, progress and spin state in local browser storage, with a recovery copy. They remain until reset or cleared by you or your browser. In online mode PeerJS Cloud and STUN/TURN services help establish WebRTC and receive network information. Both browsers exchange IDs, status and choices and may see each other’s IP address. Share codes only with trusted players. The game does not save the room.",
   ],
   ["Accesso online e offline", "Online and offline access"],
   [

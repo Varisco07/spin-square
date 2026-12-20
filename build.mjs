@@ -30,7 +30,7 @@ const bundle = (embedded = false) =>
     target: "es2020",
     minify: true,
     legalComments: "none",
-    define: { EMBEDDED: embedded ? JSON.stringify(assets) : "undefined" },
+    define: { LOCAL_PEER: JSON.stringify(process.env.LOCAL_PEER==="1"), EMBEDDED: embedded ? JSON.stringify(assets) : "undefined" },
     banner: { js: "/*! © 2026 Varisco Nicoló */" },
   }).outputFiles[0].text.trim();
 const digest = (data) =>
@@ -47,7 +47,7 @@ function secure(html, scripts) {
   const csp =
     "default-src 'none'; script-src " +
     scripts +
-    "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
+    "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' "+(process.env.LOCAL_PEER==="1"?"ws://127.0.0.1:9011":"https://0.peerjs.com wss://0.peerjs.com")+"; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
   return html
     .replace(
       '<meta name="author"',

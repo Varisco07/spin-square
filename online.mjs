@@ -1,29 +1,19 @@
-export function duel({render,bind,button,t,item,home,legacy,startGame}){
+import {openRoom} from './peer-room.mjs'
+export function duel({render,bind,button,t,item,home,idle,legacy,startGame}){
   const $=s=>document.querySelector(s)
-  let session, timer, version=0
+  let session
   const getCode=s=>/(?:^|#room=)([0-9]{6})$/.exec(s.trim())?.[1]
   function clear(){
-    version++
-    clearTimeout(timer)
+    session?.room?.close()
     session=null
     if(getCode(location.hash))history.replaceState(null,'',location.href.split('#')[0])
   }
-  async function send(s,action){
-    const c=new AbortController(),timeout=setTimeout(()=>c.abort(),12000)
-    try{
-      const res=await fetch('/api/room',{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action,code:s.code,round:s.round,token:s.token,rows:action==='finish'?s.rows:undefined})})
-      if(!res.ok)throw res.status
-      return await res.json()
-    }finally{clearTimeout(timeout)}
-  }
   function leave(){
-    if(session?.round)send(session,'leave').catch(()=>{})
     clear();home()
   }
   function menu(){
     clear()
-    render('<h1>Online · 1 vs 1</h1><p>'+t('5 quadrati, stessi rulli. Vince chi fa più punti.|5 squares, same reels. Highest score wins.')+'</p>'+
+    render('<h1>Online · 1 vs 1</h1><p>'+t('5 quadrati, stessi rulli. Vince chi fa più punti. Tenete aperto il gioco.|5 squares, same reels. Highest score wins. Keep the game open.')+'</p>'+
       button('create','Crea lobby|Create room','cta')+
       '<form id="joinForm"><input required inputmode="numeric" autocomplete="off" id="code" placeholder="'+t('Codice a 6 cifre|6-digit code')+'" aria-label="Room code">'+button('join','Entra|Join','small')+'</form><small role="alert" id="err"></small>'+
       button('legacy','Sfida offline|Offline challenge','small')+button('back'))
@@ -37,38 +27,36 @@ export function duel({render,bind,button,t,item,home,legacy,startGame}){
   }
   function connect(code){
     clear()
-    const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
-    session={token,code,rows:[]}
+    const current=session={rows:[],playing:false}
     render('<h1>'+t('Connessione…|Connecting…')+'</h1>'+button('back'))
     bind({back:menu})
-    sync(code?'join':'create')
-  }
-  async function sync(action='status'){
-    clearTimeout(timer)
-    const s=session, id=++version
-    try{
-      const state=await send(s,action)
-      if(id!==version)return
-      const snapshot=JSON.stringify(state)
-      s.code=state.code;s.round=state.round
-      if(state.seed!==null&&!state.finished[state.me]){
-        s.rows=[]
-        s.last=''
-        return startGame(state.seed)
-      }
-      if(snapshot!==s.last){
-        s.last=snapshot
-        show(state)
-      }
-      timer=setTimeout(()=>sync(),1250)
-    }catch(error){
-      if(id!==version)return
-      const message=error===409?'Lobby piena|Room full':error===404&&s.round?'Lobby chiusa o scaduta|Room closed or expired':error===404&&s.code?'Codice non trovato|Code not found':error===429?'Riprova tra un minuto|Try again in one minute':'Server online non disponibile|Online server unavailable'
-      s.last=''
-      render('<h1>'+t(message)+'</h1>'+([404,409].includes(error)?'':button('retry','Riprova|Retry','cta'))+button('back','menu'))
-      bind({retry:()=>sync(action),back:leave})
+    function fail(reason){
+      if(session!==current)return
+      current.error=reason
+      if(!current.playing||idle())lost()
     }
+    try{
+      current.room=openRoom(code,state=>{
+        if(session!==current)return
+        if(state.seed!==null&&!state.finished[state.me]){
+          if(current.playing)return
+          current.playing=true
+          current.rows=[]
+          return startGame(state.seed)
+        }
+        show(state)
+      }, fail)
+    }catch{fail(408)}
   }
+  function lost(){
+    const reason=session?.error
+    if(!reason)return false
+    const message=reason===409?'Lobby piena|Room full':reason===404?'Codice non trovato|Code not found':reason===410?'Avversario disconnesso|Opponent disconnected':'Connessione non riuscita|Connection failed'
+    render('<h1>'+t(message)+'</h1>'+button('retry','Torna alla lobby|Back to lobby','cta')+button('back','menu'))
+    bind({retry:menu,back:leave})
+    return true
+  }
+  function sync(action){session.room.act(action,session.rows)}
   function show(r){
     const i=r.me,j=1-i
     let body=''
@@ -100,8 +88,10 @@ export function duel({render,bind,button,t,item,home,legacy,startGame}){
     }
     bind({leave,copy:()=>share(false),link:()=>share(true),ready:()=>sync('ready'),again:()=>sync('again')})
   }
-  return {menu,leave,active:()=>!!session,open:()=>{const c=getCode(location.hash);if(c)connect(c);return !!c},
+  return {menu,leave,lost,active:()=>!!session,open:()=>{const c=getCode(location.hash);if(c)connect(c);return !!c},
     pick:i=>session?.rows.push(i),finish:()=>{
+      session.playing=false
+      if(lost())return
       render('<h1>'+t('Verifica punteggio…|Checking score…')+'</h1>')
       sync('finish')
     }}

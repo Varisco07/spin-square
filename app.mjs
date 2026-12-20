@@ -155,7 +155,7 @@ async function copyInvite(link) {
   }
 }
 import {duel} from './online.mjs'
-const online=duel({render,bind,button,t,item,home,legacy:()=>friendsMenu(),startGame:seed=>startExtra('friends',seed)})
+const online=duel({render,bind,button,t,item,home,idle:()=>!busy,legacy:()=>friendsMenu(),startGame:seed=>startExtra('friends',seed)})
 function friendsMenu(challenge) {
   const {seed, target} = challenge || {seed: randomSeed(), target: null};
   panel("Sfida amici|Friends",
@@ -1098,6 +1098,7 @@ function hearts() {
     .join("");
 }
 function game() {
+  if(online.lost())return
   armed = null;
   first = null;
   paused = false;
@@ -1221,6 +1222,7 @@ function scheduleAuto() {
 }
 document.addEventListener("visibilitychange", scheduleAuto);
 function refresh() {
+  if(online.lost()){busy=false;return}
   updateLegend();
   if (g.phase === "rolling") {
     stop(g);

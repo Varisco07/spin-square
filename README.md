@@ -87,18 +87,14 @@ Il testo in `privacy.mjs` alimenta sia la schermata Privacy sia la pagina autono
 
 ## Gioca online · 1 contro 1
 
-Usare Node 22 o successivo. Avvio: `npm ci && node build.mjs && node server.mjs`.
-Aprire http://localhost:8080/ oppure, da due telefoni sulla stessa rete, usare
-l'indirizzo LAN del computer con porta 8080. Per la condivisione nativa usare HTTPS.
-In alternativa copiare manualmente le sei cifre. Il link contiene solo #room= e il codice.
+GitHub Pages serve anche la modalità online. Chi crea la lobby ospita la partita.
+PeerJS Cloud mette in contatto i due browser e WebRTC trasporta le scelte.
+La stanza esiste solo mentre la pagina resta aperta. Condividere il link o le sei
+cifre solo con l’amico. Non ricaricare o chiudere il gioco. Alcune reti possono
+bloccare WebRTC. Entrambi i client ricalcolano i risultati a partire dalle
+15 righe scelte e dallo stesso seed. Nessun server autorevole, solo partite amichevoli.
 
-Per Internet pubblicare questo ramo su un singolo servizio Node con HTTPS e PORT
-(vedi render.yaml). Servire gioco e API dallo stesso dominio. Usare il nuovo URL:
-GitHub Pages da solo non esegue /api/room. Prima di spostare i giocatori su un
-altro dominio esportare i salvataggi locali. Non eseguire più repliche.
-Le stanze in memoria scadono dopo circa 30 minuti di inattività, al riavvio del
-server o all'uscita. Evitare di ricaricare la pagina durante una sfida.
-Partite casual tra amici, nessun account. Ogni round ha 15 scelte. Il server
-ricostruisce il risultato dal seed e dalle righe inviate, senza accettare punteggi
-dichiarati. Per i test con Python Playwright, impostare CHROMIUM se necessario e
-lanciare python online_test.py con porta 8080 libera.
+Build: npm ci && node build.mjs. Per il test con due client Playwright, installare
+Chromium e avviare python online_test.py. Per usare un PeerServer locale sulla
+porta 9011 compilare con LOCAL_PEER=1 node build.mjs e ricompilare senza
+LOCAL_PEER prima della pubblicazione.

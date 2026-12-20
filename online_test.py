@@ -1,14 +1,14 @@
 import os
 from playwright.sync_api import sync_playwright
 import subprocess,time
-server=subprocess.Popen(['node','server.mjs'])
+server=subprocess.Popen(['python','-m','http.server','8080','--bind','127.0.0.1'],stderr=subprocess.DEVNULL)
 try:
  with sync_playwright() as pw:
-  b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--no-proxy-server'])
+  b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--no-proxy-server','--allow-loopback-in-peer-connection','--disable-features=WebRtcHideLocalIpsWithMdns'])
   url='http://127.0.0.1:8080/'
   def page():
    p=b.new_page(viewport=dict(width=390,height=844),has_touch=True)
-   p.set_default_timeout(7500)
+   p.set_default_timeout(24000)
    p.on('pageerror',lambda e: print(e))
    return p
   a=page();z=page()
@@ -30,6 +30,6 @@ try:
   for p in (a,z):p.wait_for_selector('.play:has(#pause:enabled) .row')
   assert reels(a)==reels(z)
   third=page();third.goto(url);third.tap('#skip');third.tap('#friends');third.fill('#code',code);third.tap('#join')
-  third.get_by_text('Lobby piena').wait_for()
+  third.get_by_text('Lobby piena',exact=False).wait_for()
   print('OK')
 finally:server.terminate()
