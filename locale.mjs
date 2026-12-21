@@ -39,15 +39,20 @@ export const labels = {
   pull: "Aziona la leva|Pull the lever",
   choose: "Scegli una riga|Choose a row",
   square: "Quadrato|Square",
-  loss: "Nessuna combinazione · −1 vita|No match · −1 life",
+  loss: "Zero punti · −1 vita|Zero points · −1 life",
   guide:
     "Tieni premuta una riga per l’anteprima. Giro ×2 velocizza rulli e risultati. Aziona la leva e scegli una riga intera. Riempi prima il centro, poi la parte alta e infine quella bassa.|Hold a row to preview. Spin ×2 speeds up reels and results. Pull the lever and choose a whole row. Fill the middle, top, then bottom.",
   values:
     "Più un simbolo è raro, più vale il tris. Il 7 vale 500 punti, il diamante 300. Tocca la legenda per i valori e le probabilità. Uva e campana entrano al quinto e all’undicesimo quadrato.|Rarer symbols score more. A line of sevens scores 500 and diamonds score 300. Tap the legend for scores and odds. Grapes and bells appear from squares 5 and 11.",
   points:
     "Tre uguali in riga, colonna o diagonale formano un tris. Cinque uguali ovunque valgono due volte il tris. Ogni simbolo in più aggiunge metà del valore del tris.|A line of three scores horizontally, vertically or diagonally. Five alike anywhere score twice the line value. Each extra symbol adds half the line value.",
-  combo:
-    "Somma tutte le combinazioni, anche sovrapposte, poi moltiplica per il loro numero fino a ×4. Nove uguali valgono 48 volte il tris e una vita extra. Senza combinazioni perdi una vita.|Add all matches, including overlaps, then multiply by their count up to ×4. Nine alike score 48 times the line value and grant an extra life. No match costs a life.",
+  combo: "Somma tris e gruppi, anche sovrapposti. Moltiplica la somma per il numero di combinazioni, fino a ×4. Nove uguali valgono 48 volte il tris prima degli altri bonus.|Add lines and groups, including overlaps. Multiply by the number of matches, up to ×4. Nine alike score 48 times the line value before other bonuses.",
+  streakRule: "In Arcade la serie moltiplica le combinazioni dei quadrati consecutivi a punti. Parti da ×1, poi ×2, ×3, ×5 e dal quinto ×10. A zero punti riparti da ×1.|In Arcade, consecutive scoring squares multiply match points. Start at ×1, then ×2, ×3, ×5 and ×10 from the fifth square on. Zero points resets the streak to ×1.",
+  missionRule: "In Arcade raccogli almeno 3 simboli indicati nello stesso quadrato, anche sparsi. Ottieni +400 una sola volta. Anche con la sola missione salvi la vita e la serie avanza.|In Arcade, collect at least 3 target symbols anywhere in one square for a single +400 bonus. The mission alone saves a life and advances your streak.",
+  sevenRule: "Un tris di 7 in linea dà +777 una volta per quadrato in Arcade, Blitz e nelle sfide tra amici, anche online. Il bonus non vale nella sfida del giorno.|A line of sevens adds +777 once per square in Arcade, Blitz and Friends, including online. This bonus is disabled in Daily.",
+  powerRule: "Il jolly aiuta a fare combinazioni ma non conta per +400 o +777. I bonus fissi si sommano dopo tutti i moltiplicatori. Con il potere ×2 e la missione, un tris da 120 al primo quadrato vale 120 × 2 + 400 = 640.|Wilds help form matches but do not count toward +400 or +777. Flat bonuses are added after all multipliers. With the ×2 power and a mission, a 120-point line on the first square scores 120 × 2 + 400 = 640.",
+  livesRule: "In Arcade e nella sfida del giorno parti con 3 vite. Perdi una vita solo a zero punti, ne guadagni una con 9 uguali. Finisci a zero vite o dopo 5 quadrati nella sfida del giorno.|Arcade and Daily start with 3 lives. Lose one only on zero points and gain one for 9 alike. Play ends at zero lives or after 5 squares in Daily.",
+  modesRule: "Tra amici, anche online, giochi 5 quadrati senza perdere vite. In Blitz hai 90 secondi e vite infinite. Negli ultimi 10 secondi raddoppiano solo i punti delle combinazioni.|Friends games, including online, last 5 squares without losing lives. Blitz gives you 90 seconds and unlimited lives. Only match points double in the final 10 seconds.",
 };
 export const translate = (key, lang) => {
   let [a, b] = (labels[key] || key).split("|");

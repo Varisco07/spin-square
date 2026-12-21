@@ -63,7 +63,9 @@ Le schede App Store di [Woodoku](https://apps.apple.com/us/app/woodoku-wood-bloc
 
 Passa il mouse su una riga oppure tienila premuta per vedere l’anteprima. Su touch, rilascia per annullare e tocca brevemente per scegliere. Il pulsante Giro ×2 abbrevia l’animazione senza cambiare le estrazioni. Nella sfida, + indica un quadrato a punti e − una vita persa.
 
-Solo Arcade moltiplica il risultato per la serie di quadrati a punti. Il secondo vale ×2, il terzo ×3, il quarto ×5 e dal quinto si arriva a ×10. Un quadrato senza punti interrompe la serie. Dopo l’arresto dei rulli puoi usare ciascun potere una volta per partita. Il jolly assume il valore più vantaggioso al conteggio finale. Il simbolo ×2 deve finire nel quadrato per raddoppiarne il punteggio. Scambio e nuovo giro operano sui rulli, senza modificare righe già inserite.
+Solo Arcade moltiplica i punti delle combinazioni per la serie di quadrati a punti. Il secondo vale ×2, il terzo ×3, il quarto ×5 e dal quinto si arriva a ×10. Un quadrato senza punti interrompe la serie. Dopo l’arresto dei rulli puoi usare ciascun potere una volta per partita. Il jolly assume il valore più vantaggioso al conteggio finale. Il simbolo ×2 deve finire nel quadrato per raddoppiare i punti delle combinazioni. Scambio e nuovo giro operano sui rulli, senza modificare righe già inserite.
+
+La missione Arcade dà +400 per almeno tre simboli richiesti anche sparsi. Da sola salva la vita e fa avanzare la serie. Un tris di 7 dà +777 in Arcade, Blitz e Amici (anche online), esclusa la sfida del giorno. Ogni bonus è assegnato una sola volta per quadrato, dopo i moltiplicatori, senza contare i jolly. In Blitz lo sprint raddoppia solo le combinazioni negli ultimi 10 secondi. Blitz e Amici non consumano vite.
 
 I punti per i temi maturano dai quadrati completati dopo l’aggiornamento, prima dei bonus Arcade. Spendere punti non riduce i record. I progressi sono locali. GitHub Pages serve file statici e il gioco non invia risultati a un server.
 

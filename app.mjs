@@ -115,6 +115,12 @@ function panel(title, body, actions) {
 }
 const activeStats = () =>
   practice || (g?.mode ? db[g.mode] : g?.arcade ? db.arcade.s : g?.date ? db.daily.s : db.s);
+function squareComboLabel() {
+  if (!g.arcade) return "";
+  const combo = g.phase === "result" ? g.result.combo
+    : config.combo[Math.min(g.streak || 0, config.combo.length - 1)];
+  return combo > 1 ? " · Combo ×" + combo : "";
+}
 const squareLabel = () =>
   practice
     ? "Tutorial"
@@ -122,7 +128,7 @@ const squareLabel = () =>
       ? t("Sfida|Daily") + " · " + g.n + " / " + g.limit
       : (g.arcade ? "Arcade · " : t("square") + " ") +
         g.n +
-        (g.arcade && g.streak ? " · Combo ×" + g.resultCombo : "");
+        squareComboLabel();
 const dateLabel = (date) =>
   new Date(date + "T00:00:00Z").toLocaleDateString(
     db.p.lang ? "en-GB" : "it-IT",
@@ -132,7 +138,7 @@ const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 let clock, deadline;
 function blitzMenu() {
   panel("Blitz", item("record", db.blitz?.record || 0) +
-    "<p>" + t("90 secondi, vite infinite. Scegli le righe prima dello zero. Punti doppi per i quadrati chiusi negli ultimi 10 secondi. Un tris di 7 vale 777 punti extra!|90 seconds, unlimited lives. Double points for squares finished in the last 10 seconds. A line of sevens earns 777 bonus points!") +
+    "<p>" + t("90 secondi, vite infinite. Scegli le righe prima dello zero. Negli ultimi 10 secondi raddoppiano le combinazioni. Un tris di 7 aggiunge +777 una volta per quadrato.|90 seconds, unlimited lives. Match points double in the last 10 seconds. A line of sevens adds +777 once per square.") +
     "</p>" + button("go", "Inizia · 90 s|Start · 90 s","cta"), {go: () => startExtra("blitz")});
 }
 function inviteField(code) {
@@ -510,12 +516,12 @@ const powers = {
   double: "×2",
 };
 const descriptions = {
-  wild: "Sostituisce il simbolo più utile.|Takes the most valuable identity.",
+  wild: "Massimizza i punti delle combinazioni. Non conta per +400 o +777.|Maximizes match points. Does not count toward +400 or +777.",
   swap: "Scambia due simboli sui rulli.|Swap two symbols on the reels.",
   reroll: "Genera nove nuovi simboli.|Roll nine new symbols.",
   life: "Aggiunge una vita.|Gain one life.",
   double:
-    "Scegli la riga marcata per raddoppiare i punti.|Pick the marked row to double the score.",
+    "Porta il simbolo marcato nel quadrato per raddoppiare le combinazioni prima di +400 e +777.|Place the marked symbol in the square to double match points before +400 and +777.",
 };
 let armed = null,
   first = null;
@@ -643,6 +649,7 @@ function applyPower(id, a, b) {
   refresh();
 }
 function formula(r) {
+  if (!r.base && r.collected) return t("Missione · +400|Mission · +400");
   return (
     num(r.base) +
     " × " +
@@ -717,9 +724,12 @@ function arcadeLesson(index){
   const sections=[
     ['Tris e gruppi|Lines and groups','Tre uguali in riga, colonna o diagonale fanno un tris. Cinque uguali ovunque valgono due tris. Ogni simbolo in più aggiunge mezzo tris.|Match three across, down or diagonally. Five anywhere score twice the line value. Each extra symbol adds half a line.'],
     ['Più combinazioni, più punti|More matches, more points','Somma i punti e moltiplica per il numero di combinazioni, fino a ×4. Tocca TRIS per vedere quanto vale ogni simbolo.|Add the points and multiply by the number of matches, up to ×4. Tap LINE to check each symbol’s value.'],
-    ['Serie Arcade|Arcade streak','Fai punti in quadrati consecutivi per salire da ×1 a ×2, ×3, ×5 e ×10. Un quadrato a zero interrompe la serie e ti costa una vita.|Score on consecutive squares to climb from ×1 to ×2, ×3, ×5 and ×10. A blank square breaks the streak and costs one life.'],
-    ['Missione Arcade · +400|Arcade mission · +400','Raccogli tre simboli indicati, anche sparsi. Per esempio, tre stelle in linea nel primo quadrato valgono 120 + 400 = 520 punti.|Collect three of the marked symbol anywhere. On the first square a line of three stars scores 120 + 400 = 520 points.'],
-    ['Vite in Arcade|Arcade lives','Parti con tre vite. Nove simboli uguali ti regalano una vita. A zero vite la partita finisce.|Start with three lives. Nine identical symbols earn an extra life. At zero lives the game ends.']
+    ['Serie Arcade|Arcade streak','streakRule'],
+    ['Missione Arcade · +400|Arcade mission · +400','missionRule'],
+    ['Tris di 7 · +777|Line of sevens · +777','sevenRule'],
+    ['Jolly e potere ×2|Wild and ×2 power','powerRule'],
+    ['Vite|Lives','livesRule'],
+    ['Amici e Blitz|Friends and Blitz','modesRule']
   ]
   render('<h1>'+t('Gioca per il record|Beat your best')+'</h1>'+
     sections.map(([title,body])=>'<div class="lessonRule"><b>'+t(title)+'</b><p>'+t(body)+'</p></div>').join('')+
@@ -930,9 +940,9 @@ function settings() {
 function rules() {
   panel(
     "rules",
-    ["guide", "values", "points", "combo"]
+    ["guide", "values", "points", "combo", "streakRule", "missionRule", "sevenRule", "powerRule", "livesRule", "modesRule"]
       .map((k) => "<p>" + (k === "values" && pack() && !candyActive() ? t("Il 7 vale 500 punti. Tocca la legenda per scoprire gli altri valori.|Sevens score 500. Tap the legend for all values.") : k === "values" && candyActive() ? t("Tris di 7 = 500 punti. Tris di ciambelle = 300. Cupcake e cioccolato entrano ai quadrati 5 e 11.|Sevens score 500 and donuts 300. Cupcakes and chocolate appear at squares 5 and 11.") : t(k)) + "</p>")
-      .join("") + "<p>" + t("Arcade · Raccogli 3 simboli indicati in qualsiasi posizione per +400 punti. Il jolly non conta. Un tris di 7 vale +777 una volta per quadrato in Arcade, Blitz e Sfida amici. Auto Spin aziona solo la leva. Scegli tu la riga. Fai 9 uguali o 3 tris orizzontali nello stesso quadrato per passare al mondo successivo. Candy → Spazio → Oceano.|Arcade · Collect 3 target symbols anywhere for +400. Wilds do not count. Three sevens award +777 once per square in Arcade, Blitz and Friends. Auto Spin pulls the lever. You pick the row. Get 9 alike or 3 horizontal lines in one square to advance. Candy → Space → Ocean.") + "</p>" + button("example", "Vedi esempio|View example", "small"),
+      .join("") + "<p>" + t("Auto Spin aziona solo la leva. Scegli tu la riga. Fai 9 uguali o 3 tris orizzontali nello stesso quadrato per passare al mondo successivo. Candy → Spazio → Oceano.|Auto Spin pulls the lever. You pick the row. Get 9 alike or 3 horizontal lines in one square to advance. Candy → Space → Ocean.") + "</p>" + button("example", "Vedi esempio|View example", "small"),
     {
       back: settings,
       example: () =>
@@ -1607,7 +1617,7 @@ function reviewSquare(snapshot, back) {
       "<b>" +
       (r.points
         ? formula(r) + (r.perfect && !g?.mode ? t(" · +1 vita| · +1 life") : "")
-        : t("loss")) +
+        : g?.mode ? "0 pt" : t("loss")) +
       "</b>",
     { back, prev: () => show(-1), forward: () => show(1) },
   );
@@ -1665,7 +1675,7 @@ async function resolveSquare() {
   const unlocked = !unpaid || practice ? [] : g.mode
     ? advanceWorld(db.progress, g.result) : earn(db.progress, g);
   trackDaily();
-  g.resultCombo = g.result.combo || 1;
+  if (g.arcade) $(".tag span").textContent = squareLabel();
   g.lastSquare = { n: g.n, cells: g.rows.flat(), result: g.result };
   if (g.result.points && g.result.points === g.max) g.bestSquare = g.lastSquare;
   save(db);

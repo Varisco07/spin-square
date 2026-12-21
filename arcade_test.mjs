@@ -79,3 +79,28 @@ for(const [i,expected] of [4,4,5,6,6].entries()) {
 }
 assert.deepEqual(path.owned,[0,4,5,6]);
 console.log("Arcade missions and both new themes OK")
+
+// Flat bonuses are awarded after multipliers, including a mission without a line.
+{
+  const log = stats(), run = arcadeRun(42, log);
+  run.missions = true;
+  assert.equal(scoreFor(run, [mark+2,2,2,0,1,3,1,3,0]).points, 640);
+  run.phase = "full";
+  run.rows = [[2,0,2],[1,2,3],[0,3,1]];
+  settle(run, log);
+  assert.equal(run.result.base, 0);
+  assert.equal(run.score, 400);
+  assert.equal(run.lives, 3);
+  assert.equal(run.streak, 1);
+  next(run);
+  assert.equal(scoreFor(run, [0,0,0,1,2,3,2,3,1]).points, 200);
+  run.phase = "full";
+  run.rows = [[2,0,2],[1,2,3],[0,3,1]];
+  settle(run, log);
+  assert.equal(run.lives, 2);
+  assert.equal(run.streak, 0);
+  const sevens = [6,6,6,1,2,3,2,3,1];
+  assert.equal(scoreFor({mode:"blitz",sprint:true}, sevens).points, 1777);
+  assert.equal(scoreFor({date:"2026-12-21"}, sevens).points, 500);
+  assert.equal(scoreFor(run, [wild,6,6,...sevens.slice(3)]).points, 500);
+}
