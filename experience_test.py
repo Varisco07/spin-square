@@ -12,7 +12,7 @@ class Quiet(SimpleHTTPRequestHandler):
 with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file__).parent)) as server, sync_playwright() as pw:
     Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}/"
-    browser = pw.chromium.launch(executable_path="/usr/bin/chromium")
+    browser = pw.chromium.launch(executable_path=__import__("os").getenv("CHROMIUM","/usr/bin/chromium"))
     context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True)
     context.set_default_timeout(6000)
     errors = []
@@ -26,10 +26,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
         return p.evaluate("JSON.parse(localStorage['spin-square-v1'])")
     p=open_game()
     p.wait_for_selector("#skip")
-    assert "Più è raro" in p.inner_text(".tutorial")
+    assert "Tira la leva" in p.inner_text(".tutorial")
     assert state()["arcade"]["s"]["games"]==0 and state()["arcade"]["g"] is None
     p.wait_for_timeout(1100)
-    p.screenshot(path="/workspace/Tutorial.png")
+    p.screenshot(path="/tmp/Tutorial.png")
     p.tap("#legend")
     assert p.locator(".symbolValue").count()==7
     p.tap("#back")
@@ -40,7 +40,7 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
         assert p.evaluate("getComputedStyle(document.querySelector('.stick')).animationName")=="teachPull"
         p.tap(".lever")
         p.wait_for_selector('.row')
-        assert p.evaluate("Array.from(document.querySelectorAll('.row'), b=>getComputedStyle(b).animationDelay)")==["0s","0.45s","0.9s"]
+        assert p.locator(".guided").count()==1 and p.locator(".row:disabled").count()==2
         assert p.locator(".target").count()==3
         p.locator(".row").nth(1).tap()
     p.tap(".lever")
@@ -48,13 +48,24 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
         p.locator(".row").nth(i).hover()
         assert score in p.inner_text(".hint").replace(".", "")
     p.locator(".row").nth(1).click()
+    p.wait_for_selector("#more")
+    for i,score in enumerate(["200","3600","120"]):
+        p.locator(".lessonRows button").nth(i).tap()
+        assert score in p.inner_text(".lessonMath").replace(".", "")
+    p.locator(".lessonRows button").nth(1).tap()
+    p.wait_for_timeout(300)
+    p.screenshot(path="/tmp/result.png")
+    p.tap("#more")
+    p.wait_for_timeout(300)
+    p.screenshot(path="/tmp/rules.png")
+    p.tap("#finish")
     p.wait_for_selector("#play")
     assert state()["arcade"]["s"]["games"]==0 and state()["progress"]["balance"]==0
     p.reload()
     p.wait_for_selector("#play")
     assert not p.locator("#skip").count()
     def check_home():
-        assert p.locator('.home button').count()==7
+        assert p.locator('.home button').count()==8
         assert p.locator('.home .mode').count()==2
         assert p.evaluate("Array.from(document.querySelectorAll('.mode')).every((b,i,a)=>!i || b.offsetTop >= a[i-1].offsetTop+a[i-1].offsetHeight)")
     check_home()
@@ -68,9 +79,10 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file_
     p.tap('#tutorial')
     for _ in range(3):
         p.tap('.lever')
-        p.tap('.row')
+        p.locator('.row').nth(1).tap()
     p.locator("#speed",has_text="Salta").wait_for()
     p.tap('#speed')
+    p.tap('#finish')
     p.wait_for_selector('#resume')
     assert state()==before
     p.tap('#resume')

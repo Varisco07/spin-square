@@ -680,6 +680,57 @@ function flyPoints(amount) {
   ).onfinish = () => el.remove();
 }
 
+// Fixed practice seed. The engine supplies all three final scores and their lines.
+function compareRows(index = practice.choice) {
+  const options = range(3).map(i => {
+    const row = g.reels.slice(3*i, 3*i+3)
+    const cells = [...g.rows[0], ...g.rows[1], ...row]
+    return {row,cells,r:evaluate(cells)}
+  })
+  const {cells,r} = options[index]
+  const hits = new Set([...r.matches.flat(),...r.group])
+  const explanation = [
+    "Cinque ciliegie sparse valgono il doppio di un tris di ciliegie, anche senza una linea completa.|Five cherries anywhere score twice the value of a cherry line, even without a complete line.",
+    "Due diagonali e un gruppo di cinque diamanti. Il diamante al centro vale per tutte e tre le combinazioni.|Two diagonals and a group of five diamonds. The middle diamond counts in all three matches.",
+    "Tre stelle sulla stessa riga valgono 120 punti. Con un solo tris il moltiplicatore è ×1.|Three stars in a row score 120. One line gives ×1."
+  ]
+  const base=[...r.linePoints,...(r.group.length?[r.groupPoints]:[])].join(' + ')
+  render('<small>'+t('Tutorial · Il tuo punteggio|Tutorial · Your score')+' · '+num(g.score)+' pt</small>'+
+    '<h1>'+t('Confronta le righe|Compare rows')+'</h1>'+
+    '<div class="board"><div class="grid">'+cells.map((v,i)=>cell(v,hits.has(i)?'hit':'')).join('')+'</div></div>'+
+    '<div class="lessonMath" aria-live="polite">'+(r.count>1?base+' = '+num(r.base)+'<br>':'')+formula(r)+'</div>'+
+    '<p>'+t(explanation[index])+'</p>'+
+    '<small>'+t('Tocca una riga per provarla|Tap a row to try it')+'</small>'+
+    '<div class="lessonRows">'+options.map(({row,r},i)=>
+      '<button aria-pressed="'+(i===index)+'" aria-label="'+t('Riga|Row')+' '+(i+1)+', '+num(r.points)+' pt">'+
+      row.map(symbolImage).join('')+'<b>'+num(r.points)+' pt</b></button>').join('')+'</div>'+
+    button('more','Avanti · Bonus e vite|Next · Bonuses and lives','cta')+
+    button('finish','menu','small'),'panel lesson')
+  r.matches.forEach(drawMatch)
+  all('.lessonRows button').forEach((el,i)=>el.onclick=()=>{
+    compareRows(i)
+    $('.lessonRows button[aria-pressed=true]').focus({preventScroll:true})
+  })
+  bind({more:()=>arcadeLesson(index),finish:home})
+}
+function arcadeLesson(index){
+  const sections=[
+    ['Tris e gruppi|Lines and groups','Tre uguali in riga, colonna o diagonale fanno un tris. Cinque uguali ovunque valgono due tris. Ogni simbolo in più aggiunge mezzo tris.|Match three across, down or diagonally. Five anywhere score twice the line value. Each extra symbol adds half a line.'],
+    ['Più combinazioni, più punti|More matches, more points','Somma i punti e moltiplica per il numero di combinazioni, fino a ×4. Tocca TRIS per vedere quanto vale ogni simbolo.|Add the points and multiply by the number of matches, up to ×4. Tap LINE to check each symbol’s value.'],
+    ['Serie Arcade|Arcade streak','Fai punti in quadrati consecutivi per salire da ×1 a ×2, ×3, ×5 e ×10. Un quadrato a zero interrompe la serie e ti costa una vita.|Score on consecutive squares to climb from ×1 to ×2, ×3, ×5 and ×10. A blank square breaks the streak and costs one life.'],
+    ['Missione Arcade · +400|Arcade mission · +400','Raccogli tre simboli indicati, anche sparsi. Per esempio, tre stelle in linea nel primo quadrato valgono 120 + 400 = 520 punti.|Collect three of the marked symbol anywhere. On the first square a line of three stars scores 120 + 400 = 520 points.'],
+    ['Vite in Arcade|Arcade lives','Parti con tre vite. Nove simboli uguali ti regalano una vita. A zero vite la partita finisce.|Start with three lives. Nine identical symbols earn an extra life. At zero lives the game ends.']
+  ]
+  render('<h1>'+t('Gioca per il record|Beat your best')+'</h1>'+
+    sections.map(([title,body])=>'<div class="lessonRule"><b>'+t(title)+'</b><p>'+t(body)+'</p></div>').join('')+
+    button('arcade',db.arcade.g?'Continua Arcade|Resume Arcade':'Gioca in Arcade|Play Arcade','cta')+
+    '<div class="browse">'+button('back','back','small')+button('finish','menu','small')+'</div>','panel lesson')
+  bind({back:()=>compareRows(index),finish:home,arcade:()=>{
+    practice=null;busy=false;paused=false
+    if(db.arcade.g){g=db.arcade.g;game()}else newArcade()
+  }})
+}
+
 function training() {
   practice = fresh().s;
   g = start(1540151, practice);
@@ -743,11 +794,11 @@ function home() {
         '<i class="' + (i === db.progress.theme ? 'active' : '') +
         '" style="background:linear-gradient(135deg,' + accent + ' 45%,' + wash + ' 46%)"></i>').join("") +
       '</span>›</button><div class="homeLinks">' +
-      button("stats","stats","") + button("progress","Traguardi|Goals","") +
+      button("tutorial","Tutorial","") + button("stats","stats","") + button("progress","Traguardi|Goals","") +
       '</div><footer>© 2026 Varisco Nicoló</footer>',
     "home",
   );
-  bind({ blitz: blitzMenu, friends: online.menu, daily: dailyMenu, resume: game, play: newArcade, palette: () => themeMenu(home), stats: () => showStats(0), progress: progressMenu });
+  bind({ tutorial:training, blitz: blitzMenu, friends: online.menu, daily: dailyMenu, resume: game, play: newArcade, palette: () => themeMenu(home), stats: () => showStats(0), progress: progressMenu });
 }
 function showStats(index) {
   const sources = [db.arcade, db.daily],
@@ -1289,34 +1340,19 @@ function refresh() {
           250,
         );
     }
-    if (ready && !step) {
-      text.innerHTML =
-        t("Più è raro, più vale il tris.|Rarer symbols score more.") +
-        '<span class="example">' +
-        symbolImage(6) +
-        " × 3 = " +
-        tripleValue(6) +
-        " pt · " +
-        symbolImage(1) +
-        " × 3 = " +
-        tripleValue(1) +
-        " pt</span>";
-    } else {
-      text.textContent = t(
-        (ready
-          ? [
-              "",
-              "Tocca la legenda per vedere valori e rarità.|Tap the legend for scores and odds.",
-              "Cinque uguali valgono il doppio del tris.|Five alike score twice the line value.",
-            ]
-          : [
-              "Tocca una riga intera. Andrà al centro.|Tap a row to place it in the middle.",
-              "Tieni premuta una riga per provarla in alto.|Hold a row to preview it at the top.",
-              "Tieni premuto per vedere i punti. Tocca per scegliere.|Hold to see points. Tap to choose.",
-              "Senza combinazioni perdi una vita.|No match costs a life.",
-            ])[step],
-      );
-    }
+    const tips = ready ? [
+      "Tira la leva. Sceglierai una riga di tre simboli per riempire il quadrato in alto.|Pull the lever. Pick a row of three symbols to fill the board above.",
+      "Ora riempi la parte alta. Cerca diamanti da allineare con quello centrale.|Fill the top next. Look for diamonds to line up with the middle one.",
+      "Ultimo giro. Tre uguali in riga, colonna o diagonale fanno un tris.|Last spin. Match three across, down or diagonally to score."
+    ] : [
+      "Tocca la riga illuminata. Il diamante al centro può completare due diagonali.|Tap the lit row. The middle diamond can complete two diagonals.",
+      "Tocca la riga illuminata per mettere due diamanti negli angoli in alto.|Tap the lit row to put diamonds in both top corners.",
+      "Tieni premuta una riga per vedere i punti. Rilascia e tocca per scegliere.|Hold a row to preview its score. Release and tap to choose.",
+      "Guarda quali simboli fanno punti. Poi confronta le tre scelte.|Watch the scoring symbols, then compare all three choices."
+    ]
+    text.textContent = t(tips[step])
+    if(!ready && step<2)hint("Tocca la seconda riga|Tap the second row")
+    if(!ready && step===2)hint("Quale riga vale di più?|Which row scores most?")
   }
   if (!ready && g.phase === "choose")
     range(3).forEach((i) => {
@@ -1332,6 +1368,10 @@ function refresh() {
           .slice(i * 3, i * 3 + 3)
           .map(symbolName)
           .join(", ");
+      if(practice && count()<2){
+        b.disabled = i!==1
+        b.classList.add(i===1?'guided':'mutedRow')
+      }
       connectRow(b, i);
       $(".machine .grid").append(b);
     });
@@ -1461,7 +1501,9 @@ async function select(i) {
   if(expired()) return;
   let d = dest();
   if (!busy && g.phase === "choose") paintBoard();
+  if(practice && count()<2 && i!==1)return
   if (busy || armed || !pick(g, i)) return;
+  if(practice && g.phase==="full")practice.choice=i
   online.pick(i);
   if (g.mode==="blitz" && deadline-performance.now()<=10000) g.sprint=true;
   lock(true);
@@ -1752,13 +1794,14 @@ async function resolveSquare() {
   speed.onclick = handler;
   speedLabel();
   if (expired()) return finishBlitz();
+  if(practice){
+    busy=false
+    db.tutorial=false
+    save(db)
+    return compareRows()
+  }
   next(g);
   if (g.date) finishDaily(db.daily);
-  if (practice) {
-    db.tutorial = false;
-    save(db);
-    return home();
-  }
   save(db);
   if (g.phase === "over") return over();
   if (db.progress.theme !== previousTheme || document.body.classList.contains("candy") !== candyActive()) {

@@ -1415,3 +1415,19 @@ body.space:not(.reduce)::after {background:linear-gradient(145deg,transparent 46
 @media(prefers-reduced-motion:reduce){body.ocean::after,body.space::after {animation:none!important}}
 
 :is(.space,.ocean) main {z-index:1}
+
+.homeLinks {width:90%;gap:1.5cqw;justify-content:space-evenly}
+.homeLinks #tutorial {color:var(--accent)}
+.machine .grid .row.guided {animation:none!important;box-shadow:inset 0 0 0 .85cqw var(--accent);background:#66ffe916}
+.machine .grid .row.mutedRow {animation:none!important;background:#0508208c;opacity:1}
+.panel.lesson .board {width:min(53cqw,29dvh);height:auto;aspect-ratio:1}
+.lesson {font-size:4.15cqw;line-height:1.25}
+.lesson p {font-size:4.1cqw}
+.lessonMath {color:var(--accent);font-size:5.2cqw;line-height:1.24}
+.lessonRows {display:flex;gap:1.8cqw;width:100%}
+.lessonRows button {flex:1;background:var(--tile);border:.6cqw solid var(--rim);border-radius:3cqw;padding:2cqw 0}
+.lessonRows button[aria-pressed=true] {border-color:var(--accent);color:var(--accent);background:var(--wash)}
+.lessonRows img {width:7.6cqw;height:8cqw}
+.lessonRows b {display:block}
+.lessonRule {width:100%;text-align:left;padding:1.8cqw 0;border-bottom:1px solid var(--rim)}
+.lessonRule b {color:var(--accent);display:block;margin-bottom:.6cqw}
